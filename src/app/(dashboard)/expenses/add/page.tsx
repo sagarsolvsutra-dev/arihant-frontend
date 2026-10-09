@@ -9,9 +9,12 @@ import { FormToolbar } from "@/components/ui/FormToolbar";
 import { useCompany } from "@/context/CompanyContext";
 import { bankAccountService } from "@/services/bankAccountService";
 import { expenseService } from "@/services/expenseService";
+import { accountService } from "@/services/accountService";
+import { narrationService } from "@/services/narrationService";
 import { toast } from "@/lib/toast";
 import { usesBankAccount } from "@/lib/paymentModes";
 import { getTodayDate } from "@/lib/date";
+import { X, Plus } from "lucide-react";
 
 const EXPENSE_CATEGORIES = [
   "Salary",
@@ -31,6 +34,8 @@ export default function AddExpensePage() {
   const router = useRouter();
 
   const [banks, setBanks] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<any[]>([]);
+  const [allNarrations, setAllNarrations] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 
   // Form State
@@ -40,12 +45,21 @@ export default function AddExpensePage() {
   const [amount, setAmount] = useState<number | "">("");
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [bankAccountId, setBankAccountId] = useState("");
-  const [referenceNo, setReferenceNo] = useState("");
-  const [notes, setNotes] = useState("");
+  const [accountId, setAccountId] = useState("");
+
+
+  // Narration tags attached to this expense — e.g. a UTR tag + a Cheque No.
+  // tag on the same entry. Picking one from `pendingNarrationId` below appends
+  // it here (not a live reference — only the id/type/code are kept, matching
+  // what the backend itself snapshots onto the Expense document).
+  const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
+  const [pendingNarrationId, setPendingNarrationId] = useState("");
 
   useEffect(() => {
     if (!companyId) return;
     loadBanks();
+    accountService.getAccounts(companyId, 1, 1000, "").then((d) => setAccounts(d.data || [])).catch(() => setAccounts([]));
+    narrationService.getNarrations(companyId, 1, 1000, "").then((d) => setAllNarrations(d.data || [])).catch(() => setAllNarrations([]));
   }, [companyId]);
 
   const loadBanks = async () => {
@@ -55,6 +69,12 @@ export default function AddExpensePage() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+
+
+  const handleRemoveNarration = (id: string) => {
+    setAttachedNarrations((prev) => prev.filter((n) => n._id !== id));
   };
 
   const handleSave = async () => {
@@ -92,8 +112,9 @@ export default function AddExpensePage() {
         amount: expAmount,
         paymentMode,
         bankAccountId: usesBankAccount(paymentMode) ? bankAccountId : null,
-        referenceNo,
-        notes
+        accountId: accountId || null,
+        narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code })),
+
       });
       toast.success("Expense added successfully");
       router.push("/expenses");
@@ -118,6 +139,10 @@ export default function AddExpensePage() {
     value: b._id,
     label: `${b.bankName} - ${b.accountNumber} (Bal: ₹${(b.currentBalance || 0).toFixed(2)})`,
   }));
+  const accountOptions = accounts.map((a) => ({ value: a._id, label: a.name }));
+  const availableNarrationOptions = allNarrations
+    .filter((n) => !attachedNarrations.some((a) => a._id === n._id))
+    .map((n) => ({ value: n._id, label: `${n.type}: ${n.code}` }));
 
   return (
     <div className="bg-[#f0f0f0] min-h-screen font-sans pb-10">
@@ -130,7 +155,7 @@ export default function AddExpensePage() {
       />
       <div className="w-full px-6 mx-auto space-y-6 pt-6">
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <div>
               <DatePicker
                 label="Expense Date *"
@@ -146,6 +171,31 @@ export default function AddExpensePage() {
                 value={category}
                 onChange={setCategory}
               />
+            </div>
+            <div>
+              <Select
+                label="Account"
+                options={accountOptions}
+                value={accountId}
+                onChange={setAccountId}
+                placeholder="Select Account (optional)"
+              />
+              {accountId && (() => {
+                const acc = accounts.find(a => a._id === accountId);
+                if (!acc) return null;
+                return (
+                  <div className="mt-2 p-2 bg-gray-50 border border-gray-200 rounded text-xs text-gray-700">
+                    <div className="font-semibold">{acc.name}</div>
+                    <div className="flex gap-2 text-[10px] mt-1 text-gray-500">
+                      <span>Group: {acc.accountGroupId?.name || "-"}</span>
+                      <span>| City: {acc.cityVillage || "-"}</span>
+                    </div>
+                    <div className="mt-1 font-medium text-blue-600">
+                      Balance: ₹{(acc.currentBalance || 0).toFixed(2)} {acc.currentBalanceType || "Dr"}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -190,24 +240,55 @@ export default function AddExpensePage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <Input
-                label="Reference No. (Cheque / UTR)"
-                value={referenceNo}
-                onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="Reference number"
-              />
+
+
+          <div className="mb-6">
+            <label className="text-xs font-semibold text-gray-700 block mb-1">Narrations</label>
+            <div className="flex gap-2 items-end">
+              <div className="flex-1">
+                <Select
+                  options={availableNarrationOptions}
+                  value={""}
+                  onChange={(val) => {
+                    const narration = allNarrations.find((n) => n._id === val);
+                    if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                    }
+                  }}
+                  placeholder="Select a Narration to attach (UTR, Cheque No., Account, ...)"
+                />
+              </div>
             </div>
-            <div>
-              <Input
-                label="Additional Notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Any extra details..."
-              />
-            </div>
+            {attachedNarrations.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                {attachedNarrations.map((n, idx) => (
+                  <div key={n._id} className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <Input
+                        label={n.type}
+                        value={n.code}
+                        onChange={(e) => {
+                          const newNarrations = [...attachedNarrations];
+                          newNarrations[idx].code = e.target.value;
+                          setAttachedNarrations(newNarrations);
+                        }}
+                        placeholder={`Enter ${n.type}`}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveNarration(n._id)}
+                      className="mt-6 p-2 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+
         </div>
       </div>
     </div>

@@ -2,45 +2,78 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatDate } from "./date";
 
+function hexToRgb(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return [17, 17, 17];
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+}
+
+export interface LedgerPdfCard {
+  label: string;
+  value: string;
+  /** Hex color for the value text, e.g. "#15803d" for green. Defaults to near-black. */
+  color?: string;
+}
+
+// Draws the same bordered "stat card" boxes (label above a bold value) the
+// on-screen statement pages show — Opening Balance / Total Money In / Total
+// Money Out / Current Balance for Bank Accounts, Opening Balance / Total
+// Debit / Total Credit / Current Balance for Accounts — so the exported PDF
+// is a visual match of the page it came from, not just a plain table with a
+// couple of text lines above it.
 export function exportLedgerToPDF(
   title: string,
-  partyInfo: string,
+  subtitle: string,
   columns: string[],
   rows: any[][],
-  openingBalance: string,
-  closingBalance: string
+  cards: LedgerPdfCard[]
 ) {
   const doc = new jsPDF();
-  
-  // Header
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 14;
+
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text(title, 14, 15);
-  
-  doc.setFontSize(10);
-  doc.text(partyInfo, 14, 22);
+  doc.text(title, marginX, 15);
+  doc.setFont("helvetica", "normal");
 
-  let startY = 30;
+  doc.setFontSize(9);
+  doc.setTextColor(102, 102, 102);
+  doc.text(subtitle, marginX, 22);
+  doc.setTextColor(0, 0, 0);
 
-  if (openingBalance) {
-    doc.text(`Opening Balance: ${openingBalance}`, 14, startY);
-    startY += 8;
-  }
+  const cardY = 28;
+  const cardHeight = 20;
+  const gap = 4;
+  const totalWidth = pageWidth - marginX * 2;
+  const cardWidth = (totalWidth - gap * (cards.length - 1)) / cards.length;
+
+  cards.forEach((card, i) => {
+    const x = marginX + i * (cardWidth + gap);
+    doc.setDrawColor(217, 217, 217);
+    doc.rect(x, cardY, cardWidth, cardHeight);
+
+    doc.setFontSize(7);
+    doc.setTextColor(102, 102, 102);
+    doc.text(card.label, x + 3, cardY + 7, { maxWidth: cardWidth - 6 });
+
+    const [r, g, b] = card.color ? hexToRgb(card.color) : [17, 17, 17];
+    doc.setTextColor(r, g, b);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(card.value, x + 3, cardY + 16, { maxWidth: cardWidth - 6 });
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(0, 0, 0);
+  });
 
   autoTable(doc, {
-    startY: startY,
+    startY: cardY + cardHeight + 8,
     head: [columns],
     body: rows,
     theme: "striped",
-    headStyles: { fillColor: [0, 0, 0] },
+    headStyles: { fillColor: [17, 17, 17] },
     margin: { top: 10 },
   });
-
-  const finalY = (doc as any).lastAutoTable.finalY || startY;
-  
-  if (closingBalance) {
-    doc.setFontSize(11);
-    doc.text(`Closing Balance: ${closingBalance}`, 14, finalY + 10);
-  }
 
   doc.save(`${title.replace(/\s+/g, "_")}.pdf`);
 }

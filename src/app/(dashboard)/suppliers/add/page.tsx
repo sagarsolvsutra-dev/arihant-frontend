@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { toast } from "@/lib/toast";
+import { INDIAN_STATE_OPTIONS, deriveFromGstin } from "@/lib/gst";
 
 const FieldRow = ({ label, children, required }: any) => (
   <div className="flex flex-col sm:flex-row sm:items-center text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50/30 min-h-[44px]">
@@ -234,47 +235,7 @@ export default function AddSupplierPage() {
               <FieldRow label="State Name/Cod">
                 <div className="max-w-xl w-full">
                   <Select
-                    options={[
-                      { value: "Jammu and Kashmir 01", label: "Jammu and Kashmir 01" },
-                      { value: "Himachal Pradesh 02", label: "Himachal Pradesh 02" },
-                      { value: "Punjab 03", label: "Punjab 03" },
-                      { value: "Chandigarh 04", label: "Chandigarh 04" },
-                      { value: "Uttarakhand 05", label: "Uttarakhand 05" },
-                      { value: "Haryana 06", label: "Haryana 06" },
-                      { value: "Delhi 07", label: "Delhi 07" },
-                      { value: "Rajasthan 08", label: "Rajasthan 08" },
-                      { value: "Uttar Pradesh 09", label: "Uttar Pradesh 09" },
-                      { value: "Bihar 10", label: "Bihar 10" },
-                      { value: "Sikkim 11", label: "Sikkim 11" },
-                      { value: "Arunachal Pradesh 12", label: "Arunachal Pradesh 12" },
-                      { value: "Nagaland 13", label: "Nagaland 13" },
-                      { value: "Manipur 14", label: "Manipur 14" },
-                      { value: "Mizoram 15", label: "Mizoram 15" },
-                      { value: "Tripura 16", label: "Tripura 16" },
-                      { value: "Meghalaya 17", label: "Meghalaya 17" },
-                      { value: "Assam 18", label: "Assam 18" },
-                      { value: "West Bengal 19", label: "West Bengal 19" },
-                      { value: "Jharkhand 20", label: "Jharkhand 20" },
-                      { value: "Odisha 21", label: "Odisha 21" },
-                      { value: "Chhattisgarh 22", label: "Chhattisgarh 22" },
-                      { value: "Madhya Pradesh 23", label: "Madhya Pradesh 23" },
-                      { value: "Gujarat 24", label: "Gujarat 24" },
-                      { value: "Daman and Diu 25", label: "Daman and Diu 25" },
-                      { value: "Dadra and Nagar Haveli 26", label: "Dadra and Nagar Haveli 26" },
-                      { value: "Maharashtra 27", label: "Maharashtra 27" },
-                      { value: "Andhra Pradesh (Old) 28", label: "Andhra Pradesh (Old) 28" },
-                      { value: "Karnataka 29", label: "Karnataka 29" },
-                      { value: "Goa 30", label: "Goa 30" },
-                      { value: "Lakshadweep 31", label: "Lakshadweep 31" },
-                      { value: "Kerala 32", label: "Kerala 32" },
-                      { value: "Tamil Nadu 33", label: "Tamil Nadu 33" },
-                      { value: "Puducherry 34", label: "Puducherry 34" },
-                      { value: "Andaman and Nicobar Islands 35", label: "Andaman and Nicobar Islands 35" },
-                      { value: "Telangana 36", label: "Telangana 36" },
-                      { value: "Andhra Pradesh (New) 37", label: "Andhra Pradesh (New) 37" },
-                      { value: "Ladakh 38", label: "Ladakh 38" },
-                      { value: "Other Territory 97", label: "Other Territory 97" }
-                    ]}
+                    options={INDIAN_STATE_OPTIONS}
                     value={stateName}
                     onChange={setStateName}
                     placeholder="Select State..."
@@ -316,7 +277,21 @@ export default function AddSupplierPage() {
               {/* Bold Large GSTIN */}
               <FieldRow label={<span className="text-lg font-bold">GSTIN No.</span>}>
                 <div className="max-w-xl w-full">
-                  <Input value={gstNo} onChange={e => setGstNo(e.target.value)} maxLength={15} className="!h-11 !text-lg !font-bold !text-blue-900 uppercase" />
+                  <Input
+                    value={gstNo}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setGstNo(value);
+                      // State code + PAN are both encoded in the GSTIN itself
+                      // (chars 1-2 and 3-12) — see lib/gst.ts's deriveFromGstin.
+                      // Only fills a field that's still blank.
+                      const { pan, stateValue } = deriveFromGstin(value);
+                      if (pan && !panNo) setPanNo(pan);
+                      if (stateValue && !stateName) setStateName(stateValue);
+                    }}
+                    maxLength={15}
+                    className="!h-11 !text-lg !font-bold !text-blue-900 uppercase"
+                  />
                 </div>
               </FieldRow>
 

@@ -30,6 +30,8 @@ function money(n: number) {
 const TYPE_EDIT_ROUTE: Record<string, string> = {
   Sale: "/sale/edit",
   "Sale Return": "/sale-return/edit",
+  "Payment Paid": "/payments/edit",
+  "Payment Received": "/payments/edit",
 };
 
 export default function CustomerLedgerPage() {
@@ -66,6 +68,16 @@ export default function CustomerLedgerPage() {
       setIsLoading(false);
     }
   }
+
+  // "How much has been sold to the customer" (gross, from Sale rows only) and
+  // "how much has actually been received" (Payment Received rows only) —
+  // direct replacement for the Opening Balance card, mirroring the identical
+  // change on the Supplier Ledger page. Sale Return rows are deliberately
+  // excluded from both — a return isn't a sale or a receipt, it's a separate
+  // reduction already folded into Closing Balance, which stays the
+  // authoritative net-receivable figure.
+  const totalSales = entries.filter((e) => e.type === "Sale").reduce((sum, e) => sum + (e.debit || 0), 0);
+  const totalReceived = entries.filter((e) => e.type === "Payment Received").reduce((sum, e) => sum + (e.credit || 0), 0);
 
   const openingRow: LedgerEntry = {
     date: dateFrom || "",
@@ -146,12 +158,14 @@ export default function CustomerLedgerPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="card p-4">
-          <div className="text-xs text-gray-500">Opening Balance{dateFrom ? ` (as of ${dateFrom})` : ""}</div>
-          <div className={`text-xl font-bold mt-1 ${openingBalance < 0 ? "text-green-700" : "text-gray-900"}`}>
-            {openingBalance < 0 ? `${money(Math.abs(openingBalance))} Advance` : `${money(openingBalance)} Dr`}
-          </div>
+          <div className="text-xs text-gray-500">Total Sales{dateFrom ? ` (from ${dateFrom})` : ""}</div>
+          <div className="text-xl font-bold mt-1 text-gray-900">{money(totalSales)}</div>
+        </div>
+        <div className="card p-4">
+          <div className="text-xs text-gray-500">Total Received{dateFrom ? ` (from ${dateFrom})` : ""}</div>
+          <div className="text-xl font-bold mt-1 text-green-700">{money(totalReceived)}</div>
         </div>
         <div className="card p-4">
           <div className="text-xs text-gray-500">Closing Balance</div>
@@ -162,8 +176,8 @@ export default function CustomerLedgerPage() {
       </div>
 
       <p className="text-xs text-gray-500 -mt-2">
-        Debit increases the balance the customer owes (Sale); Credit decreases it (Sale Return). Each entry is dated by its own invoice/return date — this
-        app doesn&apos;t track separate payment vouchers, so the balance reflects invoice activity, not individual payments received.
+        Debit increases the balance the customer owes (Sale); Credit decreases it (Sale Return, or a Payment received from them). Payments recorded via the
+        Payment Receiver page now show up here as their own dated row, alongside each invoice&apos;s own gross amount.
       </p>
 
       <div className="card">

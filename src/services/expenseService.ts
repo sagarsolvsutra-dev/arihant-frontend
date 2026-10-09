@@ -42,6 +42,12 @@ export const expenseService = {
       body: JSON.stringify(data),
     });
   },
+  updateExpense: async (id: string, data: any) => {
+    return request(`${API_BASE_URL}/expenses/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
   deleteExpense: async (id: string) => {
     return request(`${API_BASE_URL}/expenses/${id}`, {
       method: "DELETE",

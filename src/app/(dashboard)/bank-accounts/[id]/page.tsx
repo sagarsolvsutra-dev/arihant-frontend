@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Table } from "@/components/ui/Table";
 import { useCompany } from "@/context/CompanyContext";
 import { bankAccountService } from "@/services/bankAccountService";
@@ -25,16 +26,19 @@ export default function BankStatementPage() {
   const [totalIn, setTotalIn] = useState(0);
   const [totalOut, setTotalOut] = useState(0);
 
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
   useEffect(() => {
     if (companyId && id) {
       loadStatement();
     }
-  }, [companyId, id]);
+  }, [companyId, id, dateFrom, dateTo]);
 
   const loadStatement = async () => {
     setLoading(true);
     try {
-      const data = await bankAccountService.getBankAccountStatement(id);
+      const data = await bankAccountService.getBankAccountStatement(id, dateFrom, dateTo);
       setBankAccount(data.bankAccount);
       
       // Transform payments into a running balance ledger
@@ -81,9 +85,13 @@ export default function BankStatementPage() {
         });
       });
 
-      // Reverse so newest is at the top, or keep chronological? Chronological is better for statements.
-      // Usually users like newest on top for quick view. Let's do reverse chronological but keep opening bal at the bottom.
-      ledger.reverse();
+      // Chronological ascending — Opening Balance first, oldest-to-newest after
+      // it, matching the standard Tally-style statement convention (confirmed
+      // directly against a reference screenshot). The backend's own
+      // getBankAccountStatement already returns payments sorted ascending
+      // (paymentDate: 1), so no re-sort is needed here — an earlier version of
+      // this page reversed the array to put newest-first, which is exactly
+      // backwards from what was asked for.
       setTransactions(ledger);
       setTotalIn(currentTotalIn);
       setTotalOut(currentTotalOut);
@@ -113,8 +121,12 @@ export default function BankStatementPage() {
       `A/c No: ${bankAccount.accountNumber || "-"} | Branch: ${bankAccount.branch || "-"}`,
       ["Date", "Particulars (Party)", "Voucher Type", "Money In (Rs)", "Money Out (Rs)", "Balance (Rs)"],
       pdfRows,
-      `Rs ${(bankAccount.openingBalance || 0).toFixed(2)}`,
-      `Rs ${(bankAccount.currentBalance || 0).toFixed(2)}`
+      [
+        { label: "Opening Balance", value: `Rs ${(bankAccount.openingBalance || 0).toFixed(2)}` },
+        { label: "Total Money In", value: `Rs ${totalIn.toFixed(2)}`, color: "#15803d" },
+        { label: "Total Money Out", value: `Rs ${totalOut.toFixed(2)}`, color: "#dc2626" },
+        { label: "Current Balance", value: `Rs ${(bankAccount.currentBalance || 0).toFixed(2)}`, color: "#1d4ed8" },
+      ]
     );
   };
 
@@ -156,7 +168,23 @@ export default function BankStatementPage() {
           <h1 className="text-2xl font-bold text-gray-900">{bankAccount?.bankName || "Bank Statement"}</h1>
           <p className="text-sm text-gray-500 mt-1">A/c No: {bankAccount?.accountNumber || "-"} | Branch: {bankAccount?.branch || "-"}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-col md:flex-row items-center gap-2">
+           <div className="w-32">
+             <DatePicker
+               value={dateFrom}
+               onChange={setDateFrom}
+               placeholder="From"
+               className="!py-1.5 !text-xs"
+             />
+           </div>
+           <div className="w-32">
+             <DatePicker
+               value={dateTo}
+               onChange={setDateTo}
+               placeholder="To"
+               className="!py-1.5 !text-xs"
+             />
+           </div>
            <Button variant="outline" onClick={handleDownloadPDF} title="Download PDF">
              <FileDown size={16} className="mr-2" /> PDF
            </Button>

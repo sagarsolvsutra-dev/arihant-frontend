@@ -41,6 +41,12 @@ export const bankTransferService = {
       body: JSON.stringify(data),
     });
   },
+  updateBankTransfer: async (id: string, data: any) => {
+    return request(`${API_BASE_URL}/bank-transfers/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
   deleteBankTransfer: async (id: string) => {
     return request(`${API_BASE_URL}/bank-transfers/${id}`, {
       method: "DELETE",

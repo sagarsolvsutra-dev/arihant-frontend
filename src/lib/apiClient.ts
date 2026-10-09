@@ -60,6 +60,30 @@ export const api = {
   me: () => request(API_ENDPOINTS.ME, {}, false),
   logout: () => request(API_ENDPOINTS.LOGOUT, { method: "POST" }, false),
 
+  // Self-service account maintenance. Separate from the super-admin user
+  // endpoints: these are scoped to the caller's own row server-side and cannot
+  // set role, company or isActive.
+  forgotPassword: (email: string) =>
+    request(API_ENDPOINTS.FORGOT_PASSWORD, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (payload: { email: string; otp: string; newPassword: string }) =>
+    request(API_ENDPOINTS.RESET_PASSWORD, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateProfile: (payload: { name?: string; email?: string; phone?: string }) =>
+    request(API_ENDPOINTS.PROFILE, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  updatePassword: (payload: { currentPassword: string; newPassword: string }) =>
+    request(API_ENDPOINTS.UPDATE_PASSWORD, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
   // Companies
   getCompanies: () => request(API_ENDPOINTS.COMPANIES, {}, false),
   createCompany: (payload: any) =>

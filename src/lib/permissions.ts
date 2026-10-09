@@ -34,6 +34,9 @@ export const PERMISSION_MODULES = [
   "openingBills",
   "bankAccounts",
   "payments",
+  "accountGroups",
+  "accounts",
+  "narrations",
 ] as const;
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number];
@@ -61,6 +64,9 @@ export const MODULE_ACTIONS: Record<PermissionModule, PermissionAction[]> = {
   openingBills: ["view", "create", "edit", "delete"],
   bankAccounts: ["view", "create", "edit", "delete"],
   payments: ["view", "create", "edit", "delete"],
+  accountGroups: ["view", "create", "edit", "delete"],
+  accounts: ["view", "create", "edit", "delete"],
+  narrations: ["view", "create", "edit", "delete"],
 };
 
 export const PERMISSION_LABELS: Record<PermissionModule, string> = {
@@ -89,6 +95,9 @@ export const PERMISSION_LABELS: Record<PermissionModule, string> = {
   // named to make that scope visible in the Staff permission matrix, not just
   // the standalone Payments page.
   payments: "Payment Receiver (+ Bank Transfer, Expenses)",
+  accountGroups: "Account Groups",
+  accounts: "Accounts",
+  narrations: "Narrations",
 };
 
 // UI-only grouping (the backend has no notion of this — it just checks a
@@ -114,6 +123,9 @@ export const PERMISSION_GROUPS: { label: string; modules: PermissionModule[] }[]
       "schemes",
       "openingBills",
       "bankAccounts",
+      "accountGroups",
+      "accounts",
+      "narrations",
     ],
   },
   { label: "Reports", modules: ["reports"] },

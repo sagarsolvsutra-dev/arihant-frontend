@@ -92,12 +92,28 @@ export default function ExpensesListPage() {
     },
     { key: "amount", header: "Amount (₹)", accessor: (r: any) => <span className="font-bold text-red-600">₹{(r.amount || 0).toFixed(2)}</span> },
     { key: "paymentMode", header: "Payment Mode", accessor: (r: any) => r.paymentMode },
+    { 
+      key: "account", 
+      header: "Account", 
+      accessor: (r: any) => r.accountId ? (
+        <a 
+          href={`/accounts/${r.accountId._id}`}
+          onClick={(e) => { e.preventDefault(); router.push(`/accounts/${r.accountId._id}`); }}
+          className="text-blue-600 hover:underline cursor-pointer font-medium"
+        >
+          {r.accountId.name}
+        </a>
+      ) : "-" 
+    },
     { key: "bank", header: "Bank", accessor: (r: any) => r.bankAccountId ? `${r.bankAccountId.bankName} - ${r.bankAccountId.accountNumber}` : "-" },
     {
       key: "actions",
       header: "Actions",
       accessor: (r: any) => (
         <div className="flex gap-3">
+          {canAction("payments", "edit") && (
+            <EditButton onClick={() => router.push(`/expenses/edit/${r._id}`)} />
+          )}
           {canAction("payments", "delete") && (
             <DeleteButton onClick={() => { setDeleteId(r._id); setIsDeleteOpen(true); }} />
           )}

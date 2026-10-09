@@ -30,8 +30,15 @@ export const bankAccountService = {
     const res = await request(`${API_ENDPOINTS.BANK_ACCOUNTS}`);
     return res.bankAccounts;
   },
-  getBankAccountStatement: async (id: string) => {
-    return request(`${API_ENDPOINTS.BANK_ACCOUNTS}/${id}/statement`);
+  getBankAccountStatement: async (id: string, dateFrom?: string, dateTo?: string) => {
+    let url = `${API_ENDPOINTS.BANK_ACCOUNTS}/${id}/statement`;
+    const params = new URLSearchParams();
+    if (dateFrom) params.append("dateFrom", dateFrom);
+    if (dateTo) params.append("dateTo", dateTo);
+    if (params.toString()) {
+      url += `?${params.toString()}`;
+    }
+    return request(url);
   },
   createBankAccount: async (data: any) => {
     const res = await request(API_ENDPOINTS.BANK_ACCOUNTS, {

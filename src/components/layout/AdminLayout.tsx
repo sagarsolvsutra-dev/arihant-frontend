@@ -49,9 +49,10 @@ const MASTER_LINKS: { label: string; href: string; moduleKey: PermissionModule }
   { label: "Customer Groups", href: "/customer-groups", moduleKey: "customerGroups" },
   { label: "Salesmans", href: "/salesmen", moduleKey: "salesmen" },
   { label: "Schemes", href: "/schemes", moduleKey: "schemes" },
-  { label: "Opening Pending of Sale Bill", href: "/opening-bills/sale", moduleKey: "openingBills" },
-  { label: "Opening Pending of Purchase Bill", href: "/opening-bills/purchase", moduleKey: "openingBills" },
   { label: "Bank Accounts", href: "/bank-accounts", moduleKey: "bankAccounts" },
+  { label: "Accounts", href: "/accounts", moduleKey: "accounts" },
+  { label: "Account Groups", href: "/account-groups", moduleKey: "accountGroups" },
+  { label: "Narrations", href: "/narrations", moduleKey: "narrations" },
 ];
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
@@ -96,7 +97,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   // or browser Back/Forward) left the sidebar stuck showing the Masters submenu
   // with no Dashboard/Purchase/Sell links visible.
   useEffect(() => {
-    const masterPaths = ["/hsn", "/items", "/item-names", "/item-sub-groups", "/customers", "/customer-groups", "/suppliers", "/supplier-groups", "/godowns", "/godown-groups", "/salesmen", "/schemes", "/opening-bills/sale", "/opening-bills/purchase", "/bank-accounts"];
+    const masterPaths = ["/hsn", "/items", "/item-names", "/item-sub-groups", "/customers", "/customer-groups", "/suppliers", "/supplier-groups", "/godowns", "/godown-groups", "/salesmen", "/schemes", "/bank-accounts", "/account-groups", "/accounts", "/narrations"];
     const isMasterPath = masterPaths.some(path => pathname === path || pathname?.startsWith(path));
     setSidebarView(isMasterPath ? "masters" : "main");
   }, [pathname]);
@@ -305,6 +306,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       });
     }
 
+    // Everyone, with no permission gate: this is the account holder's own details and
+    // password, not a module anyone should be able to lose access to by permission.
+    items.push({
+      id: "ca-settings",
+      label: "સેટિંગ્સ (Settings)",
+      englishLabel: "Settings",
+      icon: <UserCog className="h-5 w-5" />,
+      href: "/settings",
+    });
+
     return items;
   };
 
@@ -425,7 +436,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             {/* Settings Footer inside Main Menu Panel */}
             <div className="p-3 border-t border-gray-100 mt-auto">
               <Link
-                href="#"
+                href="/settings"
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-900 hover:text-black hover:bg-gray-100/70 font-semibold transition-colors"
               >
                 <Settings className="h-5 w-5 text-gray-500" />

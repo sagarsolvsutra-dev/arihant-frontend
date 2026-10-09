@@ -29,6 +29,8 @@ function money(n: number) {
 
 const TYPE_EDIT_ROUTE: Record<string, string> = {
   "Purchase Return": "/purchase-return/edit",
+  "Payment Paid": "/payments/edit",
+  "Payment Received": "/payments/edit",
 };
 
 export default function SupplierLedgerPage() {
@@ -65,6 +67,16 @@ export default function SupplierLedgerPage() {
       setIsLoading(false);
     }
   }
+
+  // "How much is owed to the supplier" (gross, from Purchase rows only) and
+  // "how much has actually been paid" (Payment Paid rows only) — requested as
+  // a direct replacement for the Opening Balance card, which is rarely useful
+  // on an unfiltered view (usually ₹0) and doesn't answer either question.
+  // Purchase Return rows are deliberately excluded from both — a return isn't
+  // a purchase or a payment, it's a separate reduction already folded into
+  // Closing Balance, which stays as the authoritative net-payable figure.
+  const totalPurchases = entries.filter((e) => e.type === "Purchase").reduce((sum, e) => sum + (e.credit || 0), 0);
+  const totalPaid = entries.filter((e) => e.type === "Payment Paid").reduce((sum, e) => sum + (e.debit || 0), 0);
 
   const openingRow: LedgerEntry = {
     date: dateFrom || "",
@@ -145,12 +157,14 @@ export default function SupplierLedgerPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="card p-4">
-          <div className="text-xs text-gray-500">Opening Balance{dateFrom ? ` (as of ${dateFrom})` : ""}</div>
-          <div className={`text-xl font-bold mt-1 ${openingBalance < 0 ? "text-green-700" : "text-gray-900"}`}>
-            {openingBalance < 0 ? `${money(Math.abs(openingBalance))} Advance` : `${money(openingBalance)} Cr`}
-          </div>
+          <div className="text-xs text-gray-500">Total Purchases{dateFrom ? ` (from ${dateFrom})` : ""}</div>
+          <div className="text-xl font-bold mt-1 text-gray-900">{money(totalPurchases)}</div>
+        </div>
+        <div className="card p-4">
+          <div className="text-xs text-gray-500">Total Paid{dateFrom ? ` (from ${dateFrom})` : ""}</div>
+          <div className="text-xl font-bold mt-1 text-green-700">{money(totalPaid)}</div>
         </div>
         <div className="card p-4">
           <div className="text-xs text-gray-500">Closing Balance</div>
@@ -161,9 +175,9 @@ export default function SupplierLedgerPage() {
       </div>
 
       <p className="text-xs text-gray-500 -mt-2">
-        Credit increases the balance owed to the supplier (Purchase); Debit decreases it (Purchase Return). Purchase invoices attribute to this supplier by
-        their items (Purchase itself carries no supplier field) — this app doesn&apos;t track separate payment vouchers, so the balance reflects invoice
-        activity, not individual payments made.
+        Credit increases the balance owed to the supplier (Purchase); Debit decreases it (Purchase Return, or a Payment made to them). Purchase invoices
+        attribute to this supplier by their items (Purchase itself carries no supplier field). Payments recorded via the Payment Receiver page now show up
+        here as their own dated row, alongside each invoice&apos;s own gross amount.
       </p>
 
       <div className="card">

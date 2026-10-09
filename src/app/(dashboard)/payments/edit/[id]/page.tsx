@@ -15,6 +15,8 @@ import { supplierService } from "@/services/supplierService";
 import { toast } from "@/lib/toast";
 import { usesBankAccount } from "@/lib/paymentModes";
 import { getTodayDate, formatDate } from "@/lib/date";
+import { narrationService } from "@/services/narrationService";
+import { X } from "lucide-react";
 
 export default function EditPaymentPage() {
   const router = useRouter();
@@ -37,7 +39,8 @@ export default function EditPaymentPage() {
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [bankAccountId, setBankAccountId] = useState("");
   const [referenceNo, setReferenceNo] = useState("");
-  const [notes, setNotes] = useState("");
+  const [allNarrations, setAllNarrations] = useState<any[]>([]);
+  const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
 
   const [allocationMode, setAllocationMode] = useState<"Auto" | "Manual">("Auto");
   const [pendingInvoices, setPendingInvoices] = useState<any[]>([]);
@@ -48,6 +51,7 @@ export default function EditPaymentPage() {
   useEffect(() => {
     if (!companyId) return;
     loadMasters();
+    narrationService.getNarrations(companyId, 1, 1000, "").then((d) => setAllNarrations(d.data || [])).catch(() => setAllNarrations([]));
   }, [companyId]);
 
   useEffect(() => {
@@ -67,8 +71,13 @@ export default function EditPaymentPage() {
         setAmount(p.amount);
         setPaymentMode(p.paymentMode);
         setBankAccountId(p.bankAccountId?._id || p.bankAccountId || "");
-        setNotes(p.notes || "");
-        
+        setReferenceNo(p.referenceNo || "");
+
+        // Ensure narrations exist on the model (if added to backend payment model)
+        if (p.narrations) {
+          setAttachedNarrations(p.narrations.map((n: any) => ({ _id: n.narrationId, type: n.type, code: n.code })));
+        }
+
         // Wait a bit for pending invoices to load before setting allocations
         setTimeout(() => {
           if (p.allocations && p.allocations.length > 0) {
@@ -158,10 +167,15 @@ export default function EditPaymentPage() {
 
   const handleManualChange = (invoiceId: string, val: string) => {
     const num = Number(val);
-    setManualAllocations(prev => ({
-      ...prev,
-      [invoiceId]: isNaN(num) ? 0 : num
-    }));
+    setManualAllocations(prev => {
+      const updated = {
+        ...prev,
+        [invoiceId]: isNaN(num) ? 0 : num
+      };
+      const newTotal = Object.values(updated).reduce((sum, v) => sum + (Number(v) || 0), 0);
+      setAmount(newTotal > 0 ? newTotal : "");
+      return updated;
+    });
   };
 
   const handleReset = () => {
@@ -172,11 +186,10 @@ export default function EditPaymentPage() {
     setPaymentMode("Cash");
     setBankAccountId("");
     setAmount("");
-    setReferenceNo("");
-    setNotes("");
     setAllocationMode("Auto");
     setManualAllocations({});
     setPendingInvoices([]);
+    setAttachedNarrations([]);
   };
 
   const handleSave = async () => {
@@ -224,8 +237,8 @@ export default function EditPaymentPage() {
         bankAccountId: usesBankAccount(paymentMode) ? bankAccountId : undefined,
         amount: parsedAmount,
         referenceNo,
-        notes,
-        allocations: allocationsList
+        allocations: allocationsList,
+        narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code }))
       };
 
       await paymentService.updatePayment(id, payload);
@@ -333,14 +346,63 @@ export default function EditPaymentPage() {
               </div>
             )}
 
-            <div className="mb-6">
+            <div className="mb-4">
               <Input
-                label="Notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add any extra details..."
+                label="Reference No."
+                value={referenceNo}
+                onChange={(e) => setReferenceNo(e.target.value)}
+                placeholder="Cheque / UTR / Txn No. — shown as this payment's Ref No in the Ledger"
               />
             </div>
+
+              <div className="mb-2">
+                <label className="text-xs font-semibold text-gray-700 mb-1 block">Narrations</label>
+                <div className="flex gap-2 items-end">
+                  <div className="flex-1">
+                    <Select
+                      options={allNarrations
+                        .filter((n) => !attachedNarrations.some((a) => a._id === n._id))
+                        .map((n) => ({ value: n._id, label: `${n.type}: ${n.code}` }))}
+                      value={""}
+                      onChange={(val) => {
+                        const narration = allNarrations.find((n) => n._id === val);
+                        if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
+                          setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                          if (!referenceNo) setReferenceNo(narration.code);
+                        }
+                      }}
+                      placeholder="Select a Narration to attach"
+                    />
+                  </div>
+                </div>
+                {attachedNarrations.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                    {attachedNarrations.map((n, idx) => (
+                      <div key={n._id} className="flex items-center gap-3">
+                        <div className="flex-1">
+                          <Input
+                            label={n.type}
+                            value={n.code}
+                            onChange={(e) => {
+                              const newNarrations = [...attachedNarrations];
+                              newNarrations[idx].code = e.target.value;
+                              setAttachedNarrations(newNarrations);
+                            }}
+                            placeholder={`Enter ${n.type}`}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedNarrations((prev) => prev.filter((x) => x._id !== n._id))}
+                          className="mt-6 p-2 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
           </div>
         </div>
 

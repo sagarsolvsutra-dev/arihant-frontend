@@ -14,6 +14,7 @@ import { itemService } from "@/services/itemService";
 import { supplierService } from "@/services/supplierService";
 import { godownService } from "@/services/godownService";
 import { bankAccountService } from "@/services/bankAccountService";
+import { narrationService } from "@/services/narrationService";
 import { toast } from "@/lib/toast";
 import { usesBankAccount } from "@/lib/paymentModes";
 import { Plus, X, Pencil, Package, Boxes, TrendingUp } from "lucide-react";
@@ -162,8 +163,9 @@ export default function EditPurchasePage() {
   const [allItems, setAllItems] = useState<ItemRecord[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [godowns, setGodowns] = useState<{ _id: string; name: string; godownGroupId?: { _id: string; name: string } | string | null }[]>([]);
-  // Unfiltered — see purchase/add/page.tsx for why this exists alongside `godowns`.
   const [allGodowns, setAllGodowns] = useState<{ _id: string; name: string; godownGroupId?: { _id: string; name: string } | string | null }[]>([]);
+  const [allNarrations, setAllNarrations] = useState<any[]>([]);
+  const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
 
   const [invoiceNo, setInvoiceNo] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
@@ -216,6 +218,9 @@ export default function EditPurchasePage() {
     bankAccountService.getBankAccounts().then((res: any) => {
       setBanks(res || []);
     });
+    narrationService.getNarrations(companyId, 1, 1000, "").then((res: any) => {
+      setAllNarrations(res.data || []);
+    }).catch(() => setAllNarrations([]));
   }, [companyId]);
 
   useEffect(() => {
@@ -258,6 +263,7 @@ export default function EditPurchasePage() {
             netValue: it.netValue,
           }))
         );
+        setAttachedNarrations(p.narrations ? p.narrations.map((n: any) => ({ _id: n.narrationId, type: n.type, code: n.code })) : []);
       })
       .catch((err: any) => {
         console.error(err);
@@ -524,6 +530,7 @@ export default function EditPurchasePage() {
           cdPercent: l.cdPercent,
           cdRs: l.cdRs,
         })),
+        narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code })),
       });
       toast.success("Purchase updated");
       router.push("/purchase");
@@ -998,20 +1005,69 @@ export default function EditPurchasePage() {
                   </td>
                 </tr>
                 {usesBankAccount(paymentMode) ? (
-                  <tr>
-                    <td className={rowLabel}>Bank Account <span className="text-red-500 font-bold">*</span></td>
-                    <td className="relative z-[35]">
-                      <div className="w-48">
-                        <Select
-                          options={banks.map((b) => ({ value: b._id, label: `${b.bankName} - ${b.accountNumber} (Bal: ₹${(b.currentBalance || 0).toFixed(2)})` }))}
-                          value={bankAccountId}
-                          onChange={setBankAccountId}
-                          className={selectClass}
-                          placeholder="Select Bank"
-                        />
-                      </div>
-                    </td>
-                  </tr>
+                  <>
+                    <tr>
+                      <td className={rowLabel}>Bank Account <span className="text-red-500 font-bold">*</span></td>
+                      <td className="relative z-[35]">
+                        <div className="w-48">
+                          <Select
+                            options={banks.map((b) => ({ value: b._id, label: `${b.bankName} - ${b.accountNumber} (Bal: ₹${(b.currentBalance || 0).toFixed(2)})` }))}
+                            value={bankAccountId}
+                            onChange={setBankAccountId}
+                            className={selectClass}
+                            placeholder="Select Bank"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className={rowLabel}>Narrations</td>
+                      <td className="relative z-[32]">
+                        <div className="w-full">
+                          <Select
+                            options={allNarrations
+                              .filter((n) => !attachedNarrations.some((a) => a._id === n._id))
+                              .map((n) => ({ value: n._id, label: `${n.type}: ${n.code}` }))}
+                            value={""}
+                            onChange={(val) => {
+                              const narration = allNarrations.find((n) => n._id === val);
+                              if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
+                                setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                              }
+                            }}
+                            placeholder="Select a Narration to attach"
+                          />
+                          {attachedNarrations.length > 0 && (
+                            <div className="flex flex-col gap-2 mt-2">
+                              {attachedNarrations.map((n, idx) => (
+                                <div key={n._id} className="flex items-center gap-2">
+                                  <div className="flex-1 w-48">
+                                    <Input
+                                      value={n.code}
+                                      onChange={(e) => {
+                                        const newNarrations = [...attachedNarrations];
+                                        newNarrations[idx].code = e.target.value;
+                                        setAttachedNarrations(newNarrations);
+                                      }}
+                                      className={inputClass}
+                                      placeholder={`Enter ${n.type}`}
+                                    />
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAttachedNarrations((prev) => prev.filter((x) => x._id !== n._id))}
+                                    className="text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors p-1"
+                                  >
+                                    <X size={16} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  </>
                 ) : null}
                 <tr>
                   <td className={rowLabel}>Paid Amount</td>

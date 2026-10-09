@@ -11,7 +11,7 @@ import { bankTransferService } from "@/services/bankTransferService";
 import { useCompany } from "@/context/CompanyContext";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
-import { DeleteButton } from "@/components/ui/ActionButtons";
+import { DeleteButton, EditButton } from "@/components/ui/ActionButtons";
 import { useRouter } from "next/navigation";
 import { canAction } from "@/lib/permissions";
 
@@ -81,6 +81,9 @@ export default function BankTransferListPage() {
       header: "Actions",
       accessor: (r: any) => (
         <div className="flex gap-3">
+          {canAction("payments", "edit") && (
+            <EditButton onClick={() => router.push(`/bank-transfer/edit/${r._id}`)} />
+          )}
           {canAction("payments", "delete") && (
             <DeleteButton onClick={() => { setDeleteId(r._id); setIsDeleteOpen(true); }} />
           )}

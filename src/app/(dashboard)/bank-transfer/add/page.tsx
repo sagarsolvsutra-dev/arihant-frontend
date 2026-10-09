@@ -9,9 +9,10 @@ import { FormToolbar } from "@/components/ui/FormToolbar";
 import { useCompany } from "@/context/CompanyContext";
 import { bankAccountService } from "@/services/bankAccountService";
 import { bankTransferService } from "@/services/bankTransferService";
+import { narrationService } from "@/services/narrationService";
 import { toast } from "@/lib/toast";
 import { getTodayDate } from "@/lib/date";
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, X, Plus } from "lucide-react";
 
 export default function BankTransferPage() {
   const { activeCompany } = useCompany();
@@ -23,12 +24,18 @@ export default function BankTransferPage() {
   const [toBankId, setToBankId] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [date, setDate] = useState(getTodayDate());
-  const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Narration tags attached to this transfer — see expenses/add/page.tsx's
+  // identical block for the full rationale.
+  const [allNarrations, setAllNarrations] = useState<any[]>([]);
+  const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
+  const [pendingNarrationId, setPendingNarrationId] = useState("");
 
   useEffect(() => {
     if (!companyId) return;
     loadBanks();
+    narrationService.getNarrations(companyId, 1, 1000, "").then((d) => setAllNarrations(d.data || [])).catch(() => setAllNarrations([]));
   }, [companyId]);
 
   const loadBanks = async () => {
@@ -38,6 +45,12 @@ export default function BankTransferPage() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+
+
+  const handleRemoveNarration = (id: string) => {
+    setAttachedNarrations((prev) => prev.filter((n) => n._id !== id));
   };
 
   const handleSave = async () => {
@@ -71,7 +84,7 @@ export default function BankTransferPage() {
         toBankId,
         amount: transferAmount,
         date,
-        notes
+        narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code })),
       });
       toast.success("Funds transferred successfully");
       router.push("/bank-transfer");
@@ -153,12 +166,51 @@ export default function BankTransferPage() {
           </div>
 
           <div>
-            <Input
-              label="Notes / Reference"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. UTR number, internal transfer reason..."
-            />
+            <label className="text-xs font-semibold text-gray-700 block mb-1">Narrations</label>
+            <div className="flex gap-2 items-end">
+              <div className="flex-1">
+                <Select
+                  options={allNarrations
+                    .filter((n) => !attachedNarrations.some((a) => a._id === n._id))
+                    .map((n) => ({ value: n._id, label: `${n.type}: ${n.code}` }))}
+                  value={""}
+                  onChange={(val) => {
+                    const narration = allNarrations.find((n) => n._id === val);
+                    if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                    }
+                  }}
+                  placeholder="Select a Narration to attach"
+                />
+              </div>
+            </div>
+            {attachedNarrations.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                {attachedNarrations.map((n, idx) => (
+                  <div key={n._id} className="flex items-center gap-3">
+                    <div className="flex-1">
+                      <Input
+                        label={n.type}
+                        value={n.code}
+                        onChange={(e) => {
+                          const newNarrations = [...attachedNarrations];
+                          newNarrations[idx].code = e.target.value;
+                          setAttachedNarrations(newNarrations);
+                        }}
+                        placeholder={`Enter ${n.type}`}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveNarration(n._id)}
+                      className="mt-6 p-2 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

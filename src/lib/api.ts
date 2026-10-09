@@ -8,6 +8,10 @@ export const API_ENDPOINTS = {
   REGISTER: `${API_BASE_URL}/auth/register`,
   ME: `${API_BASE_URL}/auth/me`,
   LOGOUT: `${API_BASE_URL}/auth/logout`,
+  FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
+  RESET_PASSWORD: `${API_BASE_URL}/auth/reset-password`,
+  PROFILE: `${API_BASE_URL}/auth/profile`,
+  UPDATE_PASSWORD: `${API_BASE_URL}/auth/password`,
 
   // Companies
   COMPANIES: `${API_BASE_URL}/companies`,
@@ -61,6 +65,10 @@ export const API_ENDPOINTS = {
   JOURNAL: `${API_BASE_URL}/journal`,
   BANK_ACCOUNTS: `${API_BASE_URL}/bank-accounts`,
   PAYMENTS: `${API_BASE_URL}/payments`,
+  ACCOUNT_GROUPS: `${API_BASE_URL}/account-groups`,
+  // ACCOUNTS already exists above (was a dead forward-declared placeholder —
+  // now genuinely live, used by accountService.ts).
+  NARRATIONS: `${API_BASE_URL}/narrations`,
 
   // Reports
   REPORTS: `${API_BASE_URL}/reports`,
