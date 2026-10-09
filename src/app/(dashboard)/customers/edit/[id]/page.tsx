@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { toast } from "@/lib/toast";
-import { INDIAN_STATE_OPTIONS, deriveFromGstin } from "@/lib/gst";
+import { INDIAN_STATE_OPTIONS, deriveFromGstin, GSTIN_SHAPE } from "@/lib/gst";
+import { gstService } from "@/services/gstService";
 
 const FieldRow = ({ label, children, required }: any) => (
   <div className="flex items-center text-sm border-b border-gray-100 last:border-0 hover:bg-gray-50/50 min-h-[44px]">
@@ -36,6 +37,7 @@ export default function EditCustomerPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [gstLookupLoading, setGstLookupLoading] = useState(false);
 
   // Data sources for dropdowns
   const [customerGroups, setCustomerGroups] = useState<{ _id: string; name: string }[]>([]);
@@ -122,6 +124,28 @@ export default function EditCustomerPage() {
       router.push("/customers");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Same GSTIN business-detail lookup as customers/add/page.tsx — see that
+  // file's identical handler for the full rationale (paid per-call API,
+  // fired on blur not every keystroke).
+  const handleGstBlur = async () => {
+    const value = gstNo.trim().toUpperCase();
+    if (!GSTIN_SHAPE.test(value)) return;
+    setGstLookupLoading(true);
+    try {
+      const result = await gstService.lookupGstin(value);
+      if (!name.trim()) setName(result.legalName || result.tradeName || "");
+      if (!address.trim()) setAddress(result.address || "");
+      if (!city.trim()) setCity(result.city || "");
+      if (!pincode.trim()) setPincode(result.pincode || "");
+    } catch (err: any) {
+      if (!/isn't configured yet/i.test(err.message || "")) {
+        toast.error(err.message || "GST lookup failed");
+      }
+    } finally {
+      setGstLookupLoading(false);
     }
   };
 
@@ -353,9 +377,11 @@ export default function EditCustomerPage() {
                       if (pan && !panNo) setPanNo(pan);
                       if (stateValue && !stateName) setStateName(stateValue);
                     }}
+                    onBlur={handleGstBlur}
                     maxLength={15}
                     className="!h-11 !text-lg !font-bold !text-blue-900 uppercase"
                   />
+                  {gstLookupLoading && <span className="text-xs text-gray-500 ml-2">Looking up business details…</span>}
                 </div>
               </FieldRow>
 

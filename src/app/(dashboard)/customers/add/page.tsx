@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { toast } from "@/lib/toast";
-import { INDIAN_STATE_OPTIONS, deriveFromGstin } from "@/lib/gst";
+import { INDIAN_STATE_OPTIONS, deriveFromGstin, GSTIN_SHAPE } from "@/lib/gst";
+import { gstService } from "@/services/gstService";
 
 const FieldRow = ({ label, children, required }: any) => (
   <div className="flex items-center text-sm border-b border-gray-100 last:border-0 hover:bg-gray-50/50 min-h-[44px]">
@@ -33,6 +34,7 @@ export default function AddCustomerPage() {
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [gstLookupLoading, setGstLookupLoading] = useState(false);
 
   // Data sources for dropdowns
   const [customerGroups, setCustomerGroups] = useState<{ _id: string; name: string }[]>([]);
@@ -82,6 +84,33 @@ export default function AddCustomerPage() {
       setSalesmen(Array.isArray(salesmenRes) ? salesmenRes : salesmenRes.data || []);
     } catch (err: any) {
       console.error("Failed to load dropdown data", err);
+    }
+  };
+
+  // Business-detail lookup (Name/Address/City/Pin) — the part of GSTIN
+  // auto-fill that needs a real, paid, per-call API (see lib/gst.ts's
+  // deriveFromGstin for the free PAN+State half, which runs on every
+  // keystroke instead). Fired on blur, not on every keystroke, specifically
+  // because each call costs a credit — only worth spending once the user has
+  // finished typing a complete, well-formed GSTIN.
+  const handleGstBlur = async () => {
+    const value = gstNo.trim().toUpperCase();
+    if (!GSTIN_SHAPE.test(value)) return;
+    setGstLookupLoading(true);
+    try {
+      const result = await gstService.lookupGstin(value);
+      if (!name.trim()) setName(result.legalName || result.tradeName || "");
+      if (!address.trim()) setAddress(result.address || "");
+      if (!city.trim()) setCity(result.city || "");
+      if (!pincode.trim()) setPincode(result.pincode || "");
+    } catch (err: any) {
+      // A missing GSTINAPI_KEY is an expected, documented setup state (see
+      // CLAUDE.md quirk #58) rather than a real failure — don't toast it.
+      if (!/isn't configured yet/i.test(err.message || "")) {
+        toast.error(err.message || "GST lookup failed");
+      }
+    } finally {
+      setGstLookupLoading(false);
     }
   };
 
@@ -303,9 +332,11 @@ export default function AddCustomerPage() {
                       if (pan && !panNo) setPanNo(pan);
                       if (stateValue && !stateName) setStateName(stateValue);
                     }}
+                    onBlur={handleGstBlur}
                     maxLength={15}
                     className="!h-11 !text-lg !font-bold !text-blue-900 uppercase"
                   />
+                  {gstLookupLoading && <span className="text-xs text-gray-500 ml-2">Looking up business details…</span>}
                 </div>
               </FieldRow>
 

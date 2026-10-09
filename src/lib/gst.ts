@@ -56,6 +56,12 @@ export const GST_STATE_CODE_TO_VALUE: Record<string, string> = Object.fromEntrie
 
 const PAN_SHAPE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
+// The full 15-character GSTIN shape — same pattern the Add/Edit pages'
+// handleSave already validates against, shared here so the "is this a
+// complete, well-formed GSTIN worth spending a paid lookup credit on" check
+// (used on blur, before calling gstService.lookupGstin) can't drift from it.
+export const GSTIN_SHAPE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i;
+
 export interface GstAutoFill {
   pan: string | null;
   stateValue: string | null;

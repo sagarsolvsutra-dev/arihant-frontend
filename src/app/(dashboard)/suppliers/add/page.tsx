@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { toast } from "@/lib/toast";
-import { INDIAN_STATE_OPTIONS, deriveFromGstin } from "@/lib/gst";
+import { INDIAN_STATE_OPTIONS, deriveFromGstin, GSTIN_SHAPE } from "@/lib/gst";
+import { gstService } from "@/services/gstService";
 
 const FieldRow = ({ label, children, required }: any) => (
   <div className="flex flex-col sm:flex-row sm:items-center text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50/30 min-h-[44px]">
@@ -32,6 +33,7 @@ export default function AddSupplierPage() {
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [gstLookupLoading, setGstLookupLoading] = useState(false);
 
   // Data sources for dropdowns
   const [supplierGroups, setSupplierGroups] = useState<{ _id: string; name: string }[]>([]);
@@ -73,6 +75,28 @@ export default function AddSupplierPage() {
       setSupplierGroups(Array.isArray(groupsRes) ? groupsRes : groupsRes.data || []);
     } catch (err: any) {
       console.error("Failed to load dropdown data", err);
+    }
+  };
+
+  // GSTIN business-detail lookup — same pattern as customers/add/page.tsx's
+  // identical handler (paid per-call API, fired on blur not every keystroke).
+  // No pincode field exists on this form, unlike Customer's, so only
+  // Name/Address/City are filled here.
+  const handleGstBlur = async () => {
+    const value = gstNo.trim().toUpperCase();
+    if (!GSTIN_SHAPE.test(value)) return;
+    setGstLookupLoading(true);
+    try {
+      const result = await gstService.lookupGstin(value);
+      if (!name.trim()) setName(result.legalName || result.tradeName || "");
+      if (!address.trim()) setAddress(result.address || "");
+      if (!city.trim()) setCity(result.city || "");
+    } catch (err: any) {
+      if (!/isn't configured yet/i.test(err.message || "")) {
+        toast.error(err.message || "GST lookup failed");
+      }
+    } finally {
+      setGstLookupLoading(false);
     }
   };
 
@@ -289,9 +313,11 @@ export default function AddSupplierPage() {
                       if (pan && !panNo) setPanNo(pan);
                       if (stateValue && !stateName) setStateName(stateValue);
                     }}
+                    onBlur={handleGstBlur}
                     maxLength={15}
                     className="!h-11 !text-lg !font-bold !text-blue-900 uppercase"
                   />
+                  {gstLookupLoading && <span className="text-xs text-gray-500 ml-2">Looking up business details…</span>}
                 </div>
               </FieldRow>
 

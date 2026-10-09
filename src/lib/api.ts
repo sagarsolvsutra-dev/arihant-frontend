@@ -69,6 +69,7 @@ export const API_ENDPOINTS = {
   // ACCOUNTS already exists above (was a dead forward-declared placeholder —
   // now genuinely live, used by accountService.ts).
   NARRATIONS: `${API_BASE_URL}/narrations`,
+  GST_LOOKUP: `${API_BASE_URL}/gst/lookup`,
 
   // Reports
   REPORTS: `${API_BASE_URL}/reports`,
