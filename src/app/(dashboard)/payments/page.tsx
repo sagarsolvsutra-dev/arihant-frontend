@@ -71,7 +71,34 @@ export default function PaymentsPage() {
   const columns = [
     { key: "paymentDate", header: "Date", accessor: (r: any) => formatDate(r.paymentDate) },
     { key: "type", header: "Type", accessor: (r: any) => r.paymentType },
-    { key: "party", header: "Party", accessor: (r: any) => r.partyId?.name || "-" },
+    {
+      key: "party",
+      header: "Party",
+      accessor: (r: any) => (
+        <div>
+          <div className="font-medium text-gray-900">{r.partyId?.name || "-"}</div>
+          {r.referenceNo && <div className="text-xs text-gray-500 mt-0.5">Ref No. : {r.referenceNo}</div>}
+          {Array.isArray(r.narrations) && r.narrations.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              {r.narrations.map((n: any, idx: number) => {
+                const type = n?.type || "";
+                const code = n?.code || (typeof n === "string" ? n : "");
+                if (!type && !code) return null;
+                return (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200"
+                  >
+                    {type && <span className="font-semibold text-amber-700">{type}:</span>}
+                    <span>{code}</span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ),
+    },
     { key: "mode", header: "Mode", accessor: (r: any) => r.paymentMode },
     { key: "amount", header: "Amount (₹)", accessor: (r: any) => `₹${(r.amount || 0).toFixed(2)}` },
     {

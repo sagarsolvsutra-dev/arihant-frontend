@@ -426,7 +426,9 @@ export default function EditPurchaseReturnPage() {
     const p = parseFloat(pcsQty) || 0;
     const fq = parseFloat(freeQty) || 0;
     const rate = parseFloat(beforeGstRate) || 0;
+    const lessPercentVal = parseFloat(lessPercent) || 0;
     const lessRsVal = parseFloat(lessRs) || 0;
+    const cdPercentVal = parseFloat(cdPercent) || 0;
     const cdRsVal = parseFloat(cdRs) || 0;
     if (!godownId) {
       toast.error("Select a Godown for this line");
@@ -440,7 +442,11 @@ export default function EditPurchaseReturnPage() {
       toast.error("Quantities cannot be negative");
       return;
     }
-    if (rate < 0 || lessRsVal < 0 || cdRsVal < 0) {
+    if (!Number.isInteger(c) || !Number.isInteger(p) || !Number.isInteger(fq)) {
+      toast.error("Case, Pcs, and Free Qty must be whole numbers");
+      return;
+    }
+    if (rate < 0 || lessPercentVal < 0 || lessRsVal < 0 || cdPercentVal < 0 || cdRsVal < 0) {
       toast.error("Rate and discount values cannot be negative");
       return;
     }
@@ -1122,7 +1128,7 @@ export default function EditPurchaseReturnPage() {
                 <tr>
                   <td className={rowLabel}>Refund Amount</td>
                   <td>
-                    <Input type="number" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} className={`${inputClass} text-right w-48`} />
+                    <Input type="number" min="0" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} className={`${inputClass} text-right w-48`} />
                   </td>
                 </tr>
                 <tr>
@@ -1166,7 +1172,7 @@ export default function EditPurchaseReturnPage() {
                             onChange={(val) => {
                               const narration = allNarrations.find((n) => n._id === val);
                               if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
-                                setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                                setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: narration.code }]);
                               }
                             }}
                             placeholder="Select a Narration to attach"

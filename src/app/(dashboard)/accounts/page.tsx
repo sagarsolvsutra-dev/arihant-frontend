@@ -63,7 +63,10 @@ export default function AccountsPage() {
 
   const [nameError, setNameError] = useState("");
   const [groupError, setGroupError] = useState("");
+  const [panError, setPanError] = useState("");
+  const [openingBalanceError, setOpeningBalanceError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<AccountRecord | null>(null);
@@ -117,6 +120,8 @@ export default function AccountsPage() {
     let valid = true;
     setNameError("");
     setGroupError("");
+    setPanError("");
+    setOpeningBalanceError("");
     setFormAlert("");
 
     if (!nameInput.trim()) {
@@ -127,11 +132,26 @@ export default function AccountsPage() {
       setGroupError("Group Name is required");
       valid = false;
     }
+    // Optional field, but if something's typed it should look like a real
+    // PAN — Customer/Supplier already enforce this exact shape; Account's
+    // own PAN field never had any check at all.
+    if (panInput.trim() && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(panInput.trim())) {
+      setPanError("Enter a valid PAN (e.g. ABCDE1234F)");
+      valid = false;
+    }
+    // The Dr/Cr nature is already captured by the separate Type select, so a
+    // negative magnitude here would double-encode sign and silently flip the
+    // real balance downstream.
+    if (parseFloat(openingBalanceInput) < 0) {
+      setOpeningBalanceError("Opening Balance cannot be negative — use the Dr/Cr select for sign");
+      valid = false;
+    }
     return valid;
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -145,6 +165,7 @@ export default function AccountsPage() {
       isActive: activeInput,
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await accountService.updateAccount(editingRecord.id, payload);
@@ -155,9 +176,12 @@ export default function AccountsPage() {
       }
       setIsFormOpen(false);
       resetForm();
+      if (!editingRecord) setPage(1);
       loadAccounts();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save Account");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -171,6 +195,11 @@ export default function AccountsPage() {
     setOpeningBalanceInput(String(record.openingBalance ?? 0));
     setOpeningTypeInput(record.openingBalanceType || "Dr");
     setActiveInput(record.isActive !== false);
+    setNameError("");
+    setGroupError("");
+    setPanError("");
+    setOpeningBalanceError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -203,6 +232,8 @@ export default function AccountsPage() {
     setActiveInput(true);
     setNameError("");
     setGroupError("");
+    setPanError("");
+    setOpeningBalanceError("");
     setFormAlert("");
   };
 
@@ -334,10 +365,10 @@ export default function AccountsPage() {
         title={editingRecord ? "Edit Account" : "Add Account"}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>
@@ -372,7 +403,12 @@ export default function AccountsPage() {
           <Input
             label="PAN No."
             value={panInput}
-            onChange={(e) => setPanInput(e.target.value.toUpperCase())}
+            maxLength={10}
+            onChange={(e) => {
+              setPanInput(e.target.value.toUpperCase());
+              if (panError) setPanError("");
+            }}
+            error={panError}
           />
 
           <div>
@@ -396,8 +432,13 @@ export default function AccountsPage() {
               label="Opening Balance"
               type="number"
               step="0.01"
+              min="0"
               value={openingBalanceInput}
-              onChange={(e) => setOpeningBalanceInput(e.target.value)}
+              onChange={(e) => {
+                setOpeningBalanceInput(e.target.value);
+                if (openingBalanceError) setOpeningBalanceError("");
+              }}
+              error={openingBalanceError}
             />
             <Select options={DRCR_OPTIONS} value={openingTypeInput} onChange={(v) => setOpeningTypeInput(v as "Dr" | "Cr")} searchable={false} />
           </div>

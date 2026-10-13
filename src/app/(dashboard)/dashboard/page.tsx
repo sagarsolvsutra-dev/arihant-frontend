@@ -23,6 +23,17 @@ import {
 import { dashboardService, DashboardResponse, DashboardActivityItem } from "@/services/dashboardService";
 import { canAction } from "@/lib/permissions";
 import { toast } from "@/lib/toast";
+import { DatePicker } from "@/components/ui/DatePicker";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+} from "recharts";
 
 function formatCurrency(value: number): string {
   return `₹${(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -62,6 +73,16 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [dateFrom, setDateFrom] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [dateTo, setDateTo] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+
   useEffect(() => {
     const userData = localStorage.getItem("user");
     if (userData) {
@@ -74,9 +95,11 @@ export default function DashboardPage() {
     let cancelled = false;
     setIsLoading(true);
     dashboardService
-      .getDashboard()
+      .getDashboard(dateFrom, dateTo)
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) {
+          setData(res);
+        }
       })
       .catch((e: any) => {
         if (!cancelled) toast.error(e.message || "Failed to load dashboard");
@@ -87,7 +110,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, dateFrom, dateTo]);
 
   if (!user) {
     return <div className="p-6">Loading...</div>;
@@ -145,48 +168,6 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Company Admin / Staff Quick Actions */}
-      {!isSuperAdmin && (
-        <div className="hero-panel">
-          <div className="flex items-start gap-3 mb-4">
-            <div className="p-2 bg-white/10 rounded-lg">
-              <Building2 className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold">{user.companyName}</h2>
-              <p className="text-gray-300 text-sm mt-1">
-                Manage your company - Staff, Items, Customers, Sales & More
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-3 flex-wrap mt-4">
-            {canAction("sale", "create") && (
-              <a href="/sale/add" className="hero-panel-link">
-                <TrendingUp className="h-4 w-4" />
-                New Sale
-              </a>
-            )}
-            {canAction("customers", "view") && (
-              <a href="/customers" className="hero-panel-link-outline">
-                <Users className="h-4 w-4" />
-                Customers
-              </a>
-            )}
-            {canAction("hsn", "view") && (
-              <a href="/hsn" className="hero-panel-link-outline">
-                <Tag className="h-4 w-4" />
-                HSN Codes
-              </a>
-            )}
-            {isCompanyAdmin && (
-              <a href="/staff" className="hero-panel-link-outline">
-                <UserCog className="h-4 w-4" />
-                Staff
-              </a>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Stats Cards */}
       {isSuperAdmin ? (
@@ -231,28 +212,41 @@ export default function DashboardPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="stat-card">
-            <div className="flex items-center justify-between">
-              <p className="stat-label">Today's Sales</p>
-              <TrendingUp className="h-5 w-5 text-gray-400" />
+        <>
+          {/* Filter and Stats */}
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
+            <h2 className="text-lg font-bold text-gray-800">Overview</h2>
+            <div className="flex items-center gap-3">
+              <div className="w-36">
+                <DatePicker value={dateFrom} onChange={setDateFrom} placeholder="From Date" />
+              </div>
+              <div className="w-36">
+                <DatePicker value={dateTo} onChange={setDateTo} placeholder="To Date" minDate={dateFrom || undefined} />
+              </div>
             </div>
-            <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.todaySalesAmount ?? 0)}</p>
-            <p className="text-xs text-gray-500 mt-2">
-              {isLoading ? " " : `${companyData?.kpis.todaySalesCount ?? 0} invoice(s) today`}
-            </p>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="stat-card">
+              <div className="flex items-center justify-between">
+                <p className="stat-label">Sales</p>
+                <TrendingUp className="h-5 w-5 text-gray-400" />
+              </div>
+              <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.filteredSalesAmount ?? 0)}</p>
+              <p className="text-xs text-gray-500 mt-2">
+                {isLoading ? " " : `${companyData?.kpis.filteredSalesCount ?? 0} invoice(s) in period`}
+              </p>
+            </div>
 
-          <div className="stat-card">
-            <div className="flex items-center justify-between">
-              <p className="stat-label">Today's Purchase</p>
-              <ShoppingBag className="h-5 w-5 text-gray-400" />
+            <div className="stat-card">
+              <div className="flex items-center justify-between">
+                <p className="stat-label">Purchases</p>
+                <ShoppingBag className="h-5 w-5 text-gray-400" />
+              </div>
+              <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.filteredPurchasesAmount ?? 0)}</p>
+              <p className="text-xs text-gray-500 mt-2">
+                {isLoading ? " " : `${companyData?.kpis.filteredPurchasesCount ?? 0} invoice(s) in period`}
+              </p>
             </div>
-            <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.todayPurchasesAmount ?? 0)}</p>
-            <p className="text-xs text-gray-500 mt-2">
-              {isLoading ? " " : `${companyData?.kpis.todayPurchasesCount ?? 0} invoice(s) today`}
-            </p>
-          </div>
 
           <div className="stat-card">
             <div className="flex items-center justify-between">
@@ -291,165 +285,108 @@ export default function DashboardPage() {
             <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.totalPayable ?? 0)}</p>
             <p className="text-xs text-gray-500 mt-2">Pending to suppliers</p>
           </div>
+          </div>
+        </>
+      )}
+
+      {/* Separate Sales & Purchases Charts */}
+      {!isSuperAdmin && !isLoading && companyData?.chartData && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-green-50 rounded-lg">
+                <TrendingUp className="h-5 w-5 text-green-600" />
+              </div>
+              <h2 className="text-lg font-bold text-black">Sales Trend</h2>
+            </div>
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={companyData.chartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#666' }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#666' }} tickFormatter={(val) => `₹${val}`} width={80} />
+                  <Tooltip 
+                    cursor={{ fill: '#f9fafb' }} 
+                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                    formatter={(value: any) => [formatCurrency(Number(value) || 0), undefined]}
+                  />
+                  <Bar dataKey="sales" name="Sales" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-blue-50 rounded-lg">
+                <ShoppingBag className="h-5 w-5 text-blue-600" />
+              </div>
+              <h2 className="text-lg font-bold text-black">Purchases Trend</h2>
+            </div>
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={companyData.chartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#666' }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#666' }} tickFormatter={(val) => `₹${val}`} width={80} />
+                  <Tooltip 
+                    cursor={{ fill: '#f9fafb' }} 
+                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                    formatter={(value: any) => [formatCurrency(Number(value) || 0), undefined]}
+                  />
+                  <Bar dataKey="purchases" name="Purchases" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Recent Activity & Quick Info */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activity / Recent Companies */}
-        <div className="card p-6">
+
+
+      {/* Due Payment Reminders */}
+      {!isSuperAdmin && !isLoading && (companyData?.dueReminders?.length ?? 0) > 0 && (
+        <div className="card p-6 border border-red-200 bg-red-50/50">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-gray-100 rounded-lg">
-              <BarChart3 className="h-5 w-5 text-black" />
+            <div className="p-2 bg-red-100 rounded-lg">
+              <AlertTriangle className="h-5 w-5 text-red-700" />
             </div>
-            <h2 className="text-lg font-bold text-black">
-              {isSuperAdmin ? "Recently Created Companies" : "Recent Activity"}
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold text-red-900">Payment Reminders (Due)</h2>
+              <p className="text-sm text-red-700">Payments that are due today or overdue.</p>
+            </div>
           </div>
-
-          {isLoading && (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />
-              ))}
-            </div>
-          )}
-
-          {!isLoading && isSuperAdmin && (
-            <div className="space-y-3">
-              {(superAdminData?.recentCompanies?.length ?? 0) === 0 && (
-                <p className="text-sm text-gray-400">No companies yet.</p>
-              )}
-              {superAdminData?.recentCompanies.map((c) => (
-                <div key={c.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white rounded-lg border border-gray-200">
-                      <Building2 className="h-4 w-4 text-gray-700" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-black">
-                        {c.name} <span className="text-xs text-gray-400">({c.code})</span>
-                      </p>
-                      <p className="text-xs text-gray-500">{timeAgo(c.createdAt)}</p>
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {companyData?.dueReminders.map((reminder, idx) => (
+              <div key={idx} className="flex items-center justify-between p-3 bg-white rounded-lg border border-red-100 shadow-sm">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`p-2 rounded-lg shrink-0 ${reminder.direction === 'pay' ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                    {reminder.direction === 'pay' ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${c.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
-                    {c.isActive ? "Active" : "Inactive"}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-black truncate">
+                      {reminder.partyName}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      Due: {new Date(reminder.dueDate).toLocaleDateString("en-GB")}
+                      <span className="mx-1">•</span>
+                      {reminder.refNo}
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {!isLoading && !isSuperAdmin && (
-            <div className="space-y-3">
-              {(companyData?.recentActivity?.length ?? 0) === 0 && (
-                <p className="text-sm text-gray-400">No activity yet — transactions you create will show up here.</p>
-              )}
-              {companyData?.recentActivity.map((activity) => {
-                const meta = ACTIVITY_META[activity.type];
-                const Icon = meta.icon;
-                return (
-                  <Link
-                    key={`${activity.type}-${activity.id}`}
-                    href={`${meta.href}/${activity.id}`}
-                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`p-2 rounded-lg border border-gray-200 ${meta.color}`}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-black truncate">
-                          {meta.label} #{activity.refNo}
-                          {activity.description ? ` — ${activity.description}` : ""}
-                        </p>
-                        <p className="text-xs text-gray-500">{timeAgo(activity.date)}</p>
-                      </div>
-                    </div>
-                    {activity.amount !== null && (
-                      <p className="text-sm font-bold text-black shrink-0 ml-2">{formatCurrency(activity.amount)}</p>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Info / Notifications */}
-        <div className="card p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-gray-100 rounded-lg">
-              <Bell className="h-5 w-5 text-black" />
-            </div>
-            <h2 className="text-lg font-bold text-black">
-              {isSuperAdmin ? "System Overview" : "Welcome"}
-            </h2>
+                <div className="text-right shrink-0 ml-2">
+                  <p className={`text-sm font-bold ${reminder.direction === 'pay' ? 'text-red-600' : 'text-green-600'}`}>
+                    {formatCurrency(reminder.amount)}
+                  </p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider">
+                    {reminder.direction === 'pay' ? 'To Pay' : 'To Collect'}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
-
-          {isSuperAdmin ? (
-            <div className="space-y-3 text-gray-700">
-              <div className="flex items-start gap-2">
-                <span className="mt-1">✅</span>
-                <span>You have full access to manage all companies and users.</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="mt-1">📋</span>
-                <span>Use the panel above to create new companies and assign company admins.</span>
-              </div>
-              {!isLoading && (superAdminData?.kpis.totalCompanies ?? 0) - (superAdminData?.kpis.activeCompanies ?? 0) > 0 && (
-                <div className="flex items-start gap-2">
-                  <span className="mt-1">⚠️</span>
-                  <span>
-                    {(superAdminData?.kpis.totalCompanies ?? 0) - (superAdminData?.kpis.activeCompanies ?? 0)} compan
-                    {(superAdminData?.kpis.totalCompanies ?? 0) - (superAdminData?.kpis.activeCompanies ?? 0) === 1 ? "y is" : "ies are"} currently inactive.
-                  </span>
-                </div>
-              )}
-              <div className="flex items-start gap-2">
-                <span className="mt-1">👀</span>
-                <span>Monitor all activity across the entire Arihant Enterprise ERP system.</span>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3 text-gray-700">
-              <div className="flex items-start gap-2">
-                <span className="mt-1">✅</span>
-                <span>Logged in as <strong>{user.name}</strong></span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="mt-1">🏢</span>
-                <span>Company: <strong>{user.companyName}</strong></span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="mt-1">📧</span>
-                <span>Email: <strong>{user.email}</strong></span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="mt-1">📱</span>
-                <span>Phone: <strong>{user.phone || "Not provided"}</strong></span>
-              </div>
-              {!isLoading && (companyData?.kpis.lowStockItems ?? 0) > 0 && (
-                <div className="flex items-start gap-2 text-amber-700">
-                  <span className="mt-1">⚠️</span>
-                  <span>
-                    <strong>{companyData?.kpis.lowStockItems}</strong> item(s) are at or below their reorder level.{" "}
-                    {canAction("items", "view") && (
-                      <Link href="/items" className="underline font-semibold">
-                        Review items
-                      </Link>
-                    )}
-                  </span>
-                </div>
-              )}
-              <p className="text-sm text-gray-500 pt-2 border-t border-gray-100">
-                Use the sidebar to navigate to different modules.
-              </p>
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

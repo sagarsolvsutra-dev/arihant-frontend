@@ -180,6 +180,7 @@ export default function ItemSubGroupsPage() {
       }
       setFormOpen(false);
       resetForm();
+      if (!editingRecord?._id) setPage(1);
       loadRecords();
     } catch (err: any) {
       console.error(err);

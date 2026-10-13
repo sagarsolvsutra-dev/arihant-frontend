@@ -44,6 +44,7 @@ export default function AccountGroupsPage() {
 
   const [nameError, setNameError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<AccountGroupRecord | null>(null);
@@ -95,6 +96,7 @@ export default function AccountGroupsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -103,6 +105,7 @@ export default function AccountGroupsPage() {
       superGroup: superGroupInput,
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await accountGroupService.updateAccountGroup(editingRecord.id, payload);
@@ -113,9 +116,12 @@ export default function AccountGroupsPage() {
       }
       setIsFormOpen(false);
       resetForm();
+      if (!editingRecord) setPage(1);
       loadAccountGroups();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save Account Group");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -123,6 +129,8 @@ export default function AccountGroupsPage() {
     setEditingRecord(record);
     setNameInput(record.name);
     setSuperGroupInput(record.superGroup);
+    setNameError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -243,10 +251,10 @@ export default function AccountGroupsPage() {
         title={editingRecord ? "Edit Account Group" : "Add Account Group"}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>

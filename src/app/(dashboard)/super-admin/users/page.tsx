@@ -373,7 +373,18 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <Button onClick={() => setShowAddDialog(true)} leftIcon={<UserPlus size={16} />}>
+        <Button
+          onClick={() => {
+            // Previously only reset on a SUCCESSFUL create (resetAddForm is
+            // called inside handleAddAdmin's success path) — cancelling an
+            // in-progress Add left name/email/password/permissions populated
+            // for the next time this dialog opened. Resetting on open instead
+            // guarantees a clean form regardless of how the last attempt ended.
+            resetAddForm();
+            setShowAddDialog(true);
+          }}
+          leftIcon={<UserPlus size={16} />}
+        >
           Add User
         </Button>
       </div>

@@ -35,6 +35,7 @@ export default function GodownGroupsPage() {
 
   const [nameError, setNameError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<GodownGroupRecord | null>(null);
@@ -94,6 +95,7 @@ export default function GodownGroupsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -101,6 +103,7 @@ export default function GodownGroupsPage() {
       name: nameInput.trim(),
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await godownGroupService.updateGodownGroup(editingRecord.id, payload);
@@ -111,15 +114,20 @@ export default function GodownGroupsPage() {
       }
       setIsFormOpen(false);
       resetForm();
+      if (!editingRecord) setPage(1);
       loadGodownGroups();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save Godown Group");
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleEditClick = (record: GodownGroupRecord) => {
     setEditingRecord(record);
     setNameInput(record.name);
+    setNameError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -253,10 +261,10 @@ export default function GodownGroupsPage() {
         title={editingRecord ? "Edit Godown Group" : "Add Godown Group"}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>

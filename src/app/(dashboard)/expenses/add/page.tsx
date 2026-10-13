@@ -252,7 +252,7 @@ export default function AddExpensePage() {
                   onChange={(val) => {
                     const narration = allNarrations.find((n) => n._id === val);
                     if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
-                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: narration.code }]);
                     }
                   }}
                   placeholder="Select a Narration to attach (UTR, Cheque No., Account, ...)"

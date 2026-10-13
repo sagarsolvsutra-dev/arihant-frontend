@@ -43,17 +43,25 @@ export default function ItemNamesPage() {
   const [nameError, setNameError] = useState("");
   const [supplierIdError, setSupplierIdError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // Delete State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<ItemNameRecord | null>(null);
+
+  // Suppliers are a reference list for the Add/Edit form's dropdown, unrelated
+  // to the records search below — keyed on company only so typing in the
+  // search box doesn't re-fire this (undebounced) request on every keystroke.
+  useEffect(() => {
+    if (isContextLoading || !selectedCompanyId) return;
+    loadSuppliers();
+  }, [selectedCompanyId, isContextLoading]);
 
   useEffect(() => {
     if (isContextLoading || !selectedCompanyId) {
       if (isContextLoading) setIsLoading(true);
       return;
     }
-    loadSuppliers();
     const timer = setTimeout(() => {
       loadRecords();
     }, 300);
@@ -115,6 +123,7 @@ setRecords([]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -124,6 +133,7 @@ setRecords([]);
       isActive: isActiveInput,
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await itemNameService.updateItemName(editingRecord.id, payload);
@@ -137,6 +147,8 @@ setRecords([]);
       loadRecords();
     } catch (e: any) {
       setFormAlert(e.response?.data?.message || e.message || "Failed to save Item Name");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -145,6 +157,9 @@ setRecords([]);
     setNameInput(record.name);
     setSupplierIdInput(record.supplierId?._id || record.supplierId);
     setIsActiveInput(record.isActive);
+    setNameError("");
+    setSupplierIdError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -292,12 +307,14 @@ setRecords([]);
         title={editingRecord ? "Edit Item Name" : "Add Item Name"}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
             <Button
               variant="primary"
               onClick={handleSave}
+              isLoading={saving}
+              disabled={saving}
             >
               Save
             </Button>

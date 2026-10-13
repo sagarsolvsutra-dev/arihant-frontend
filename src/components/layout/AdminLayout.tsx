@@ -162,6 +162,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       localStorage.removeItem("selectedCompanyId");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth-state-change"));
+      }
 
       toast.success("Logged out successfully");
       setConfirmLogout(false);

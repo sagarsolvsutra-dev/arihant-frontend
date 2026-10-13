@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -50,6 +50,10 @@ export default function EditExpensePage() {
   const [bankAccountId, setBankAccountId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
+  // Captured once at load — see handleSave's insufficient-balance check for why.
+  const originalBankAccountIdRef = useRef("");
+  const originalAmountRef = useRef(0);
+  const originalUsedBankRef = useRef(false);
 
   useEffect(() => {
     if (!companyId) return;
@@ -73,9 +77,13 @@ export default function EditExpensePage() {
         setCategory(e.category || "Other");
         setAmount(e.amount);
         setPaymentMode(e.paymentMode);
-        setBankAccountId(e.bankAccountId?._id || e.bankAccountId || "");
+        const loadedBankAccountId = e.bankAccountId?._id || e.bankAccountId || "";
+        setBankAccountId(loadedBankAccountId);
         setAccountId(e.accountId?._id || e.accountId || "");
-        
+        originalBankAccountIdRef.current = loadedBankAccountId;
+        originalAmountRef.current = e.amount || 0;
+        originalUsedBankRef.current = usesBankAccount(e.paymentMode);
+
         if (e.narrations) {
           setAttachedNarrations(e.narrations.map((n: any) => ({ _id: n.narrationId, type: n.type, code: n.code })));
         }
@@ -105,6 +113,33 @@ export default function EditExpensePage() {
     if (!expenseDate || !title || !category || !amount || !paymentMode) {
       toast.error("Please fill all required fields");
       return;
+    }
+
+    const expAmount = Number(amount);
+    if (!(expAmount > 0)) {
+      toast.error("Amount must be greater than 0");
+      return;
+    }
+
+    if (usesBankAccount(paymentMode)) {
+      if (!bankAccountId) {
+        toast.error("Please select a bank account");
+        return;
+      }
+      const selectedBank = banks.find((b) => b._id === bankAccountId);
+      if (selectedBank) {
+        // The fetched balance already has the OLD expense's deduction baked
+        // in — add it back first if the bank is unchanged, mirroring
+        // bank-transfer/edit's identical fix, so this doesn't falsely block
+        // a small amount increase against an otherwise-sufficient balance.
+        const availableAfterReversal =
+          (selectedBank.currentBalance || 0) +
+          (originalUsedBankRef.current && bankAccountId === originalBankAccountIdRef.current ? originalAmountRef.current : 0);
+        if (availableAfterReversal < expAmount) {
+          toast.error(`Insufficient balance in ${selectedBank.bankName}`);
+          return;
+        }
+      }
     }
 
     setSaving(true);
@@ -255,7 +290,7 @@ export default function EditExpensePage() {
                   onChange={(val) => {
                     const narration = allNarrations.find((n) => n._id === val);
                     if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
-                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: narration.code }]);
                     }
                   }}
                   placeholder="Select a Narration to attach (UTR, Cheque No., Account, ...)"

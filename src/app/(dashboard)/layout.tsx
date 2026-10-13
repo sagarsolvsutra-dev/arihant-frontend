@@ -3,6 +3,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { AdminLayout } from "@/components/layout/AdminLayout";
+import { toast } from "@/lib/toast";
+import { dashboardService } from "@/services/dashboardService";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
@@ -42,6 +44,10 @@ export default function DashboardLayout({
         // Token expired
         localStorage.removeItem("token");
         localStorage.removeItem("user");
+        localStorage.removeItem("selectedCompanyId");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("auth-state-change"));
+        }
         router.push("/login");
       }
     } catch (err) {
@@ -94,6 +100,25 @@ export default function DashboardLayout({
       window.removeEventListener("storage", handleStorage);
     };
   }, [checkAuth, router]);
+
+  // Use a ref to ensure notifications only fire once per full page load, not on every page navigation
+  const hasShownReminders = React.useRef(false);
+
+  // Global Notification for Due Reminders
+  useEffect(() => {
+    if (!user || hasShownReminders.current) return;
+    let cancelled = false;
+    dashboardService.getDashboard().then((res) => {
+      if (!cancelled && res.role !== "super_admin" && res.dueReminders && res.dueReminders.length > 0) {
+        hasShownReminders.current = true;
+        res.dueReminders.forEach((r: any) => {
+          const action = r.direction === "pay" ? "Pay" : "Collect";
+          toast.warning(`[${r.type}] ${action}: ${r.partyName} (Inv: ${r.refNo})`);
+        });
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user]);
 
   if (!isMounted || !user) {
     return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useCompany } from "@/context/CompanyContext";
 import { supplierService } from "@/services/supplierService";
@@ -34,6 +34,8 @@ export default function AddSupplierPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [gstLookupLoading, setGstLookupLoading] = useState(false);
+  const lastSuccessfulGstLookup = useRef("");
+  const gstLookupSeqRef = useRef(0);
 
   // Data sources for dropdowns
   const [supplierGroups, setSupplierGroups] = useState<{ _id: string; name: string }[]>([]);
@@ -85,18 +87,23 @@ export default function AddSupplierPage() {
   const handleGstBlur = async () => {
     const value = gstNo.trim().toUpperCase();
     if (!GSTIN_SHAPE.test(value)) return;
+    if (lastSuccessfulGstLookup.current === value) return;
+    const mySeq = ++gstLookupSeqRef.current;
     setGstLookupLoading(true);
     try {
       const result = await gstService.lookupGstin(value);
+      if (gstLookupSeqRef.current !== mySeq) return;
+      lastSuccessfulGstLookup.current = value;
       if (!name.trim()) setName(result.legalName || result.tradeName || "");
       if (!address.trim()) setAddress(result.address || "");
       if (!city.trim()) setCity(result.city || "");
     } catch (err: any) {
+      if (gstLookupSeqRef.current !== mySeq) return;
       if (!/isn't configured yet/i.test(err.message || "")) {
         toast.error(err.message || "GST lookup failed");
       }
     } finally {
-      setGstLookupLoading(false);
+      if (gstLookupSeqRef.current === mySeq) setGstLookupLoading(false);
     }
   };
 
@@ -141,6 +148,14 @@ export default function AddSupplierPage() {
         return;
       }
     }
+    if (fssaiIssueDate && fssaiExpiryDate && fssaiExpiryDate < fssaiIssueDate) {
+      toast.error("FSSAI Expiry Date cannot be before the Issue Date");
+      return;
+    }
+    if (creditDays.trim() && parseInt(creditDays) < 0) {
+      toast.error("Credit Days cannot be negative");
+      return;
+    }
     setSaving(true);
     try {
       const payload: any = {
@@ -171,7 +186,7 @@ export default function AddSupplierPage() {
       router.push("/suppliers");
     } catch (err: any) {
       console.error(err);
-      toast.error("Failed to save supplier");
+      toast.error(err.message || "Failed to save supplier");
     } finally {
       setSaving(false);
     }

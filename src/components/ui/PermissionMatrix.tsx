@@ -48,8 +48,8 @@ export function PermissionMatrix({ permissions, onChange }: PermissionMatrixProp
         </span>
       </div>
       <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <div className="max-h-[360px] overflow-y-auto">
-          <table className="w-full text-xs">
+        <div className="max-h-[360px] overflow-y-auto overflow-x-auto">
+          <table className="w-full text-xs min-w-[480px]">
             <thead className="sticky top-0 z-10">
               <tr className="bg-gray-900 text-white">
                 <th className="text-left px-3 py-2 font-semibold">
@@ -96,7 +96,7 @@ export function PermissionMatrix({ permissions, onChange }: PermissionMatrixProp
                     const supported = MODULE_ACTIONS[moduleKey];
                     return (
                       <tr key={moduleKey} className="border-t border-gray-100">
-                        <td className="px-3 py-2 font-medium text-gray-800">
+                        <td className="px-3 py-2 font-medium text-gray-800 whitespace-nowrap">
                           <label className="flex items-center gap-2 cursor-pointer select-none">
                             <input
                               type="checkbox"

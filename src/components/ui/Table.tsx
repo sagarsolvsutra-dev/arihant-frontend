@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { MoreVertical, Image as ImageIcon, ChevronDown } from "lucide-react";
 
 export interface Column<T> {
@@ -69,6 +69,19 @@ export function Table<T = any>({
   pagination,
   emptyMessage = "No data available",
 }: TableProps<T>) {
+  // Deleting the last record on a page (or any delete that shrinks totalPages
+  // below the page you're currently viewing) used to leave the page stranded:
+  // the empty-result page renders "No data available" with no pagination bar
+  // at all (the bar only renders when totalPages > 1, see below), so there was
+  // no Prev/First button left to click back to real data. Stepping back one
+  // page here — once, centrally — fixes every consuming list page at once
+  // instead of repeating the same guard in ~20 delete handlers.
+  useEffect(() => {
+    if (!isLoading && pagination && data.length === 0 && pagination.currentPage > 1) {
+      pagination.onPageChange(pagination.currentPage - 1);
+    }
+  }, [isLoading, data.length, pagination?.currentPage]);
+
   return (
     <div className="w-full">
       {/* Desktop / tablet: standard table */}

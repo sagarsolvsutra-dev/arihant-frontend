@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
 import { Plus, Search, RefreshCw, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -54,11 +54,17 @@ export default function ItemsPage() {
     return () => clearTimeout(timer);
   }, [companyId, page, searchQuery]);
 
+  // See customers/page.tsx's identical guard for the full rationale — stops a
+  // slower, earlier search response from overwriting a faster, later one.
+  const requestSeqRef = useRef(0);
+
   const loadRecords = async () => {
     if (!companyId) return;
+    const mySeq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const data = await itemService.getItems(companyId, page, 10, searchQuery);
+      if (requestSeqRef.current !== mySeq) return;
       if (data.pagination) {
         setRecords((data.data || []).map((i: any) => ({ ...i, id: i._id })));
         setTotalPages(data.pagination.totalPages || 1);
@@ -68,10 +74,11 @@ export default function ItemsPage() {
         setTotalPages(1);
       }
     } catch (err: any) {
+      if (requestSeqRef.current !== mySeq) return;
       console.error(err);
       toast.error(err.message || "An error occurred");
 } finally {
-      setLoading(false);
+      if (requestSeqRef.current === mySeq) setLoading(false);
     }
   };
 

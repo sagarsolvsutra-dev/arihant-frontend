@@ -165,6 +165,9 @@ export default function LoginPage() {
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth-state-change"));
+      }
 
       toast.success(`Welcome back, ${data.user.name}!`);
       setTimeout(() => {

@@ -26,6 +26,8 @@ async function request<T = any>(
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      localStorage.removeItem("selectedCompanyId");
+      window.dispatchEvent(new Event("auth-state-change"));
       if (window.location.pathname !== "/login") {
         window.location.href = "/login";
       }

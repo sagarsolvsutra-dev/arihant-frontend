@@ -125,6 +125,7 @@ export default function SalesmenPage() {
       }
       setFormOpen(false);
       resetForm();
+      if (!editingRecord?._id) setPage(1);
       loadRecords();
       toast.success("Saved successfully");
     } catch (err: any) {

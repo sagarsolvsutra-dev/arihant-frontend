@@ -38,6 +38,7 @@ export default function NarrationsPage() {
   const [typeError, setTypeError] = useState("");
   const [codeError, setCodeError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<NarrationRecord | null>(null);
@@ -94,6 +95,7 @@ export default function NarrationsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -102,6 +104,7 @@ export default function NarrationsPage() {
       code: codeInput.trim(),
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await narrationService.updateNarration(editingRecord.id, payload);
@@ -112,9 +115,12 @@ export default function NarrationsPage() {
       }
       setIsFormOpen(false);
       resetForm();
+      if (!editingRecord) setPage(1);
       loadNarrations();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save Narration");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -122,6 +128,9 @@ export default function NarrationsPage() {
     setEditingRecord(record);
     setTypeInput(record.type);
     setCodeInput(record.code);
+    setTypeError("");
+    setCodeError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -243,10 +252,10 @@ export default function NarrationsPage() {
         title={editingRecord ? "Edit Narration" : "Add Narration"}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>

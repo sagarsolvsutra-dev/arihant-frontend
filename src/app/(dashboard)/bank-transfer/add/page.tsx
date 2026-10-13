@@ -24,6 +24,7 @@ export default function BankTransferPage() {
   const [toBankId, setToBankId] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [date, setDate] = useState(getTodayDate());
+  const [referenceNo, setReferenceNo] = useState("");
   const [saving, setSaving] = useState(false);
 
   // Narration tags attached to this transfer — see expenses/add/page.tsx's
@@ -84,6 +85,7 @@ export default function BankTransferPage() {
         toBankId,
         amount: transferAmount,
         date,
+        referenceNo,
         narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code })),
       });
       toast.success("Funds transferred successfully");
@@ -165,6 +167,15 @@ export default function BankTransferPage() {
             </div>
           </div>
 
+          <div className="mb-6">
+            <Input
+              label="Reference No."
+              value={referenceNo}
+              onChange={(e) => setReferenceNo(e.target.value)}
+              placeholder="UTR / Ref No."
+            />
+          </div>
+
           <div>
             <label className="text-xs font-semibold text-gray-700 block mb-1">Narrations</label>
             <div className="flex gap-2 items-end">
@@ -177,7 +188,7 @@ export default function BankTransferPage() {
                   onChange={(val) => {
                     const narration = allNarrations.find((n) => n._id === val);
                     if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
-                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: narration.code }]);
                     }
                   }}
                   placeholder="Select a Narration to attach"

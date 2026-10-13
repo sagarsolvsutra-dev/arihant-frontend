@@ -39,6 +39,7 @@ export default function CustomerGroupsPage() {
   // Errors
   const [nameError, setNameError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // Delete State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -99,6 +100,7 @@ setGroups([]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -110,6 +112,7 @@ setGroups([]);
       zoneNo: zoneInput.trim(),
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await customerGroupService.updateCustomerGroup(editingRecord.id, payload);
@@ -120,9 +123,12 @@ setGroups([]);
       }
       setIsFormOpen(false);
       resetForm();
+      if (!editingRecord) setPage(1);
       loadCustomerGroups();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save Customer Group");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -130,6 +136,8 @@ setGroups([]);
     setEditingRecord(record);
     setNameInput(record.name);
     setZoneInput(record.zoneNo || "");
+    setNameError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -274,10 +282,10 @@ setGroups([]);
         title={editingRecord ? "Edit Customer Group" : "Add Customer Group"}
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>

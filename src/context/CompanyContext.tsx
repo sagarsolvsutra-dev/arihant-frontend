@@ -6,6 +6,10 @@ interface Company {
   _id: string;
   name: string;
   code: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  gstNo?: string;
 }
 
 interface CompanyContextType {
@@ -42,10 +46,41 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const reloadCompanies = useCallback(() => setReloadToken((t) => t + 1), []);
 
+  // Listen for storage events (cross-tab login/logout) and custom in-tab auth changes
+  useEffect(() => {
+    const handleAuthChange = () => setReloadToken((t) => t + 1);
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === "token" || e.key === "user") {
+        setReloadToken((t) => t + 1);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("auth-state-change", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("auth-state-change", handleAuthChange);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
     async function loadCompanies() {
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+      // When the user is not authenticated (e.g. visiting /login, initial visit, or logged out),
+      // the protected /api/companies endpoint will return 401. Do not attempt to fetch.
+      if (!token) {
+        setCompanies([]);
+        setSelectedCompanyIdState("");
+        setCanSwitchCompany(false);
+        setCompaniesError(false);
+        setIsContextLoading(false);
+        return;
+      }
+
       setIsContextLoading(true);
       setCompaniesError(false);
       try {
@@ -53,12 +88,28 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const res = await fetch(`${apiUrl}/companies`, {
           headers: {
             "Content-Type": "application/json",
-            ...(typeof window !== "undefined" && localStorage.getItem("token")
-              ? { Authorization: `Bearer ${localStorage.getItem("token")}` }
-              : {}),
+            Authorization: `Bearer ${token}`,
           },
         });
         if (cancelled) return;
+
+        if (res.status === 401) {
+          // Token is expired or invalid — clear stale auth and do not retry
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
+            if (window.location.pathname !== "/login") {
+              window.location.href = "/login";
+            }
+          }
+          setCompanies([]);
+          setSelectedCompanyIdState("");
+          setCanSwitchCompany(false);
+          setCompaniesError(false);
+          return;
+        }
+
         if (!res.ok) throw new Error(`Failed to load companies (HTTP ${res.status})`);
 
         const data = await res.json();
@@ -103,6 +154,12 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       } catch (e) {
         if (cancelled) return;
         console.error("Failed to load companies:", e);
+        if (reloadToken < 2) {
+          setTimeout(() => {
+            if (!cancelled) setReloadToken((t) => t + 1);
+          }, 1000);
+          return;
+        }
         setCompanies([]);
         setSelectedCompanyIdState("");
         setCompaniesError(true);

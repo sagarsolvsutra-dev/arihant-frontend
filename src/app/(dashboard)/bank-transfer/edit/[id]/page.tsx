@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -32,7 +32,13 @@ export default function EditBankTransferPage() {
   const [fromBankId, setFromBankId] = useState("");
   const [toBankId, setToBankId] = useState("");
   const [amount, setAmount] = useState<number | "">("");
+  const [referenceNo, setReferenceNo] = useState("");
   const [attachedNarrations, setAttachedNarrations] = useState<{ _id: string; type: string; code: string }[]>([]);
+  // Captured once at load, used only to size the client-side insufficient-
+  // balance hint below — see handleSave's comment for why this doesn't need
+  // to be exact.
+  const originalFromBankIdRef = useRef("");
+  const originalAmountRef = useRef(0);
 
   useEffect(() => {
     if (!companyId) return;
@@ -51,10 +57,14 @@ export default function EditBankTransferPage() {
       const t = await bankTransferService.getBankTransferById(id);
       if (t) {
         setDate(t.transferDate ? t.transferDate.split("T")[0] : "");
-        setFromBankId(t.fromBankId?._id || t.fromBankId || "");
+        const loadedFromBankId = t.fromBankId?._id || t.fromBankId || "";
+        setFromBankId(loadedFromBankId);
         setToBankId(t.toBankId?._id || t.toBankId || "");
         setAmount(t.amount);
-        
+        setReferenceNo(t.referenceNo || "");
+        originalFromBankIdRef.current = loadedFromBankId;
+        originalAmountRef.current = t.amount || 0;
+
         if (t.narrations) {
           setAttachedNarrations(t.narrations.map((n: any) => ({ _id: n.narrationId, type: n.type, code: n.code })));
         }
@@ -77,9 +87,34 @@ export default function EditBankTransferPage() {
 
   const handleSave = async () => {
     if (!companyId) return;
-    if (!date) {
-      toast.error("Please select a date");
+    if (!fromBankId || !toBankId || !amount || !date) {
+      toast.error("Please fill all required fields");
       return;
+    }
+    if (fromBankId === toBankId) {
+      toast.error("Source and destination banks cannot be the same");
+      return;
+    }
+    const transferAmount = Number(amount);
+    if (!Number.isFinite(transferAmount) || transferAmount <= 0) {
+      toast.error("Transfer amount must be greater than 0");
+      return;
+    }
+    const sourceBank = banks.find((b) => b._id === fromBankId);
+    if (sourceBank) {
+      // The fetched bank balance already has the OLD transfer's effect baked
+      // in (it hasn't been reversed yet client-side) — if the From Bank is
+      // unchanged from the original, add the old amount back first so this
+      // check reflects what the bank will actually have available once the
+      // backend reverses-then-reapplies, not a falsely-low pre-reversal
+      // figure. The backend's own check remains the authoritative guard
+      // either way; this is just a same-shape client-side early warning,
+      // matching the Add page's own check.
+      const availableAfterReversal = (sourceBank.currentBalance || 0) + (fromBankId === originalFromBankIdRef.current ? originalAmountRef.current : 0);
+      if (availableAfterReversal < transferAmount) {
+        toast.error(`Insufficient balance in ${sourceBank.bankName}`);
+        return;
+      }
     }
 
     setSaving(true);
@@ -90,6 +125,7 @@ export default function EditBankTransferPage() {
         amount: Number(amount),
         fromBankId,
         toBankId,
+        referenceNo,
         narrationIds: attachedNarrations.map((n) => ({ narrationId: n._id, code: n.code }))
       });
       toast.success("Transfer updated successfully");
@@ -165,6 +201,15 @@ export default function EditBankTransferPage() {
           </div>
 
           <div className="mb-6">
+            <Input
+              label="Reference No."
+              value={referenceNo}
+              onChange={(e) => setReferenceNo(e.target.value)}
+              placeholder="UTR / Ref No."
+            />
+          </div>
+
+          <div className="mb-6">
             <label className="text-xs font-semibold text-gray-700 block mb-1">Narrations</label>
             <div className="flex gap-2 items-end">
               <div className="flex-1">
@@ -174,7 +219,7 @@ export default function EditBankTransferPage() {
                   onChange={(val) => {
                     const narration = allNarrations.find((n) => n._id === val);
                     if (narration && !attachedNarrations.some((n) => n._id === narration._id)) {
-                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: `${narration.code}-` }]);
+                      setAttachedNarrations((prev) => [...prev, { _id: narration._id, type: narration.type, code: narration.code }]);
                     }
                   }}
                   placeholder="Select a Narration to attach"

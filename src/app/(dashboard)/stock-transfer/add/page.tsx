@@ -212,6 +212,10 @@ export default function AddStockTransferPage() {
       toast.error("Quantities cannot be negative");
       return;
     }
+    if (!Number.isInteger(c) || !Number.isInteger(p)) {
+      toast.error("Case and Pcs must be whole numbers");
+      return;
+    }
 
     const line: Line = {
       key: `${selectedItem._id}-${Date.now()}`,

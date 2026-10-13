@@ -37,10 +37,10 @@ export interface DashboardActivityItem {
 export interface CompanyDashboardResponse {
   role: "company_admin" | "staff";
   kpis: {
-    todaySalesAmount: number;
-    todaySalesCount: number;
-    todayPurchasesAmount: number;
-    todayPurchasesCount: number;
+    filteredSalesAmount: number;
+    filteredSalesCount: number;
+    filteredPurchasesAmount: number;
+    filteredPurchasesCount: number;
     totalItems: number;
     lowStockItems: number;
     totalCustomers: number;
@@ -48,6 +48,20 @@ export interface CompanyDashboardResponse {
     totalPayable: number;
   };
   recentActivity: DashboardActivityItem[];
+  dueReminders: {
+    type: "Sale" | "Purchase" | "PurchaseReturn" | "SaleReturn";
+    refNo: string;
+    partyName: string;
+    amount: number;
+    dueDate: string;
+    id: string;
+    direction: "pay" | "receive";
+  }[];
+  chartData: {
+    date: string;
+    sales: number;
+    purchases: number;
+  }[];
 }
 
 export interface SuperAdminDashboardResponse {
@@ -67,7 +81,10 @@ export type DashboardResponse = CompanyDashboardResponse | SuperAdminDashboardRe
 // own company from the JWT (company_admin/staff) or serves a system-wide
 // summary (super_admin), see dashboardController.js's getDashboard.
 export const dashboardService = {
-  getDashboard: (): Promise<DashboardResponse> => {
-    return request(API_ENDPOINTS.DASHBOARD);
+  getDashboard: (dateFrom?: string, dateTo?: string): Promise<DashboardResponse> => {
+    let query = "";
+    if (dateFrom) query += `?dateFrom=${dateFrom}`;
+    if (dateTo) query += `${query ? '&' : '?'}dateTo=${dateTo}`;
+    return request(`${API_ENDPOINTS.DASHBOARD}${query}`);
   },
 };

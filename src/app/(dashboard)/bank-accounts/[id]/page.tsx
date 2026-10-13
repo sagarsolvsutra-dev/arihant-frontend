@@ -25,6 +25,7 @@ export default function BankStatementPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [totalIn, setTotalIn] = useState(0);
   const [totalOut, setTotalOut] = useState(0);
+  const [openingBalanceAsOf, setOpeningBalanceAsOf] = useState(0);
 
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -40,15 +41,25 @@ export default function BankStatementPage() {
     try {
       const data = await bankAccountService.getBankAccountStatement(id, dateFrom, dateTo);
       setBankAccount(data.bankAccount);
-      
+
+      // Balance as of `dateFrom` (folds in every payment dated before the
+      // filter) — NOT the account's raw, all-time openingBalance. Without
+      // this, applying a date filter silently dropped every prior payment's
+      // effect, leaving the table's running balance understated relative to
+      // the always-live "Current Balance" KPI. Identical to the account's raw
+      // openingBalance when no dateFrom is set (nothing to fold in).
+      const effectiveOpening = data.openingBalanceAsOf ?? (data.bankAccount.openingBalance || 0);
+      setOpeningBalanceAsOf(effectiveOpening);
+
       // Transform payments into a running balance ledger
-      let runningBalance = data.bankAccount.openingBalance || 0;
-      
+      let runningBalance = effectiveOpening;
+
       // Add Opening Balance as first row
       const ledger: any[] = [{
         _id: "opening",
         date: data.bankAccount.createdAt,
         type: "Opening Balance",
+        ref: "-",
         particulars: "-",
         credit: runningBalance > 0 ? runningBalance : 0,
         debit: runningBalance < 0 ? Math.abs(runningBalance) : 0,
@@ -61,7 +72,7 @@ export default function BankStatementPage() {
       data.payments.forEach((p: any) => {
         let debit = 0;
         let credit = 0;
-        
+
         if (p.paymentType === "Receive") {
           credit = p.amount; // Money came IN
           currentTotalIn += credit;
@@ -72,16 +83,27 @@ export default function BankStatementPage() {
           runningBalance -= p.amount;
         }
 
+        // Ref No. — the Payment's own referenceNo if set, else a join of
+        // whatever Narration codes are attached to it (same paymentRef-style
+        // fallback the Customer/Supplier Ledger already uses), matching the
+        // Tally "Bank Book" reference's own dedicated Ref.No. column — this
+        // page previously had no Ref No. at all, only Particulars/Voucher Type.
+        const ref = p.referenceNo || (Array.isArray(p.narrations) && p.narrations.length > 0
+          ? p.narrations.map((n: any) => n.code).filter(Boolean).join(", ")
+          : "-") || "-";
+
         ledger.push({
           _id: p._id,
           date: p.paymentDate,
           type: p.paymentType === "Receive" ? "Receipt" : "Payment",
+          ref,
           particulars: p.partyType === "BankAccount" ? `${p.partyId?.bankName} (Bank Transfer)` :
                        p.partyType === "Expense" ? `${p.partyId?.title} (Expense)` :
                        p.partyId?.name || p.partyId?.companyName || "-",
           credit,
           debit,
-          balance: runningBalance
+          balance: runningBalance,
+          narrations: p.narrations || []
         });
       });
 
@@ -109,6 +131,7 @@ export default function BankStatementPage() {
     
     const pdfRows = transactions.map((t) => [
       formatDate(t.date),
+      t.ref,
       t.particulars,
       t.type,
       t.credit > 0 ? `+${t.credit.toFixed(2)}` : "-",
@@ -119,10 +142,10 @@ export default function BankStatementPage() {
     exportLedgerToPDF(
       `${bankAccount.bankName || "Bank"} Statement`,
       `A/c No: ${bankAccount.accountNumber || "-"} | Branch: ${bankAccount.branch || "-"}`,
-      ["Date", "Particulars (Party)", "Voucher Type", "Money In (Rs)", "Money Out (Rs)", "Balance (Rs)"],
+      ["Date", "Ref No.", "Particulars (Party)", "Voucher Type", "Money In (Rs)", "Money Out (Rs)", "Balance (Rs)"],
       pdfRows,
       [
-        { label: "Opening Balance", value: `Rs ${(bankAccount.openingBalance || 0).toFixed(2)}` },
+        { label: "Opening Balance", value: `Rs ${openingBalanceAsOf.toFixed(2)}` },
         { label: "Total Money In", value: `Rs ${totalIn.toFixed(2)}`, color: "#15803d" },
         { label: "Total Money Out", value: `Rs ${totalOut.toFixed(2)}`, color: "#dc2626" },
         { label: "Current Balance", value: `Rs ${(bankAccount.currentBalance || 0).toFixed(2)}`, color: "#1d4ed8" },
@@ -132,7 +155,38 @@ export default function BankStatementPage() {
 
   const columns = [
     { key: "date", header: "Date", accessor: (r: any) => formatDate(r.date) },
-    { key: "particulars", header: "Particulars (Party)", accessor: (r: any) => r.particulars },
+    {
+      key: "particulars",
+      header: "Particulars (Party)",
+      accessor: (r: any) => (
+        <div>
+          <div className="font-medium text-gray-900">{r.particulars}</div>
+          {r.ref && r.ref !== "-" && (
+            <div className="text-xs text-gray-500 mt-0.5">
+              {r.type === "Receipt" ? "Receipt No." : "Payment No."} : {r.ref}
+            </div>
+          )}
+          {Array.isArray(r.narrations) && r.narrations.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              {r.narrations.map((n: any, idx: number) => {
+                const type = n?.type || "";
+                const code = n?.code || (typeof n === "string" ? n : "");
+                if (!type && !code) return null;
+                return (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200"
+                  >
+                    {type && <span className="font-semibold text-amber-700">{type}:</span>}
+                    <span>{code}</span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ),
+    },
     { key: "type", header: "Voucher Type", accessor: (r: any) => r.type },
     { 
       key: "credit", 
@@ -196,8 +250,8 @@ export default function BankStatementPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-5 rounded-lg shadow-sm border border-gray-200">
-          <div className="text-sm text-gray-500 font-medium mb-1">Opening Balance</div>
-          <div className="text-2xl font-bold text-gray-800">₹{(bankAccount?.openingBalance || 0).toFixed(2)}</div>
+          <div className="text-sm text-gray-500 font-medium mb-1">Opening Balance{dateFrom ? ` (as of ${dateFrom})` : ""}</div>
+          <div className="text-2xl font-bold text-gray-800">₹{openingBalanceAsOf.toFixed(2)}</div>
         </div>
         <div className="bg-white p-5 rounded-lg shadow-sm border border-green-200">
           <div className="text-sm text-green-600 font-medium mb-1">Total Money In</div>

@@ -94,6 +94,7 @@ export default function HsnPage() {
   const [hsnError, setHsnError] = useState("");
   const [descError, setDescError] = useState("");
   const [formAlert, setFormAlert] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // Delete State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -169,6 +170,7 @@ setHsnCodes([]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!validateForm()) return;
 
     const payload = {
@@ -178,6 +180,7 @@ setHsnCodes([]);
       uqcUnit: uqcInput,
     };
 
+    setSaving(true);
     try {
       if (editingRecord) {
         await hsnService.updateHsnCode(editingRecord.id, {
@@ -191,9 +194,16 @@ setHsnCodes([]);
       }
       setIsFormOpen(false);
       resetForm();
+      // A new record is sorted newest-first by the backend but this list
+      // doesn't navigate/remount on Add — without resetting to page 1, a
+      // save made while viewing page 2+ lands invisibly at the top of a
+      // page the user isn't looking at.
+      if (!editingRecord) setPage(1);
       loadHsnCodes();
     } catch (e: any) {
       setFormAlert(e.message || "Failed to save HSN Code");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -202,6 +212,13 @@ setHsnCodes([]);
     setHsnInput(record.hsnCode);
     setDescInput(record.description);
     setUqcInput(record.uqcUnit);
+    // Clears any validation error / backend-failure banner left over from a
+    // previous failed Add/Edit attempt that was abandoned via Cancel rather
+    // than fixed — otherwise it stays visible under this record's otherwise-
+    // valid fields.
+    setHsnError("");
+    setDescError("");
+    setFormAlert("");
     setIsFormOpen(true);
   };
 
@@ -346,10 +363,10 @@ setHsnCodes([]);
         overflowVisible
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setIsFormOpen(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsFormOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={handleSave} isLoading={saving} disabled={saving}>
               Save
             </Button>
           </>

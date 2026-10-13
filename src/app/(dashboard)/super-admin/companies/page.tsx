@@ -868,7 +868,7 @@ export default function CompaniesPage() {
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
-            <Button variant="outline" onClick={closeDialog} disabled={submitting}>
+            <Button type="button" variant="outline" onClick={closeDialog} disabled={submitting}>
               Cancel
             </Button>
             <Button type="submit" isLoading={submitting}>

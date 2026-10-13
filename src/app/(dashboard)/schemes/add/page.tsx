@@ -57,7 +57,18 @@ export default function AddSchemePage() {
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrors({});
-    
+
+    const lessVal = parseFloat(lessPercentage) || 0;
+    const cdVal = parseFloat(cdPercentage) || 0;
+    if (lessVal < 0 || lessVal > 100) {
+      toast.error("Less % must be between 0 and 100");
+      return;
+    }
+    if (cdVal < 0 || cdVal > 100) {
+      toast.error("CD % must be between 0 and 100");
+      return;
+    }
+
     setSaving(true);
     try {
       const payload: any = {

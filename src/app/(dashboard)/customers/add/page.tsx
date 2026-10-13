@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useCompany } from "@/context/CompanyContext";
 import { customerService } from "@/services/customerService";
@@ -35,6 +35,10 @@ export default function AddCustomerPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [gstLookupLoading, setGstLookupLoading] = useState(false);
+  // See handleGstBlur below for how these two prevent a stale lookup response
+  // from overwriting fields, and avoid re-spending a credit on an unchanged value.
+  const lastSuccessfulGstLookup = useRef("");
+  const gstLookupSeqRef = useRef(0);
 
   // Data sources for dropdowns
   const [customerGroups, setCustomerGroups] = useState<{ _id: string; name: string }[]>([]);
@@ -96,21 +100,32 @@ export default function AddCustomerPage() {
   const handleGstBlur = async () => {
     const value = gstNo.trim().toUpperCase();
     if (!GSTIN_SHAPE.test(value)) return;
+    // Dedupe: don't re-spend a paid credit re-looking-up a GSTIN we already
+    // have data for (e.g. tabbing out and back into an unchanged field).
+    if (lastSuccessfulGstLookup.current === value) return;
+    // Stale-response guard: if the user edits the field again before this
+    // request resolves, a LATER call bumps the sequence number — when an
+    // OLDER request's response arrives afterward, it's dropped instead of
+    // overwriting fields with data for a GSTIN no longer even in the input.
+    const mySeq = ++gstLookupSeqRef.current;
     setGstLookupLoading(true);
     try {
       const result = await gstService.lookupGstin(value);
+      if (gstLookupSeqRef.current !== mySeq) return;
+      lastSuccessfulGstLookup.current = value;
       if (!name.trim()) setName(result.legalName || result.tradeName || "");
       if (!address.trim()) setAddress(result.address || "");
       if (!city.trim()) setCity(result.city || "");
       if (!pincode.trim()) setPincode(result.pincode || "");
     } catch (err: any) {
+      if (gstLookupSeqRef.current !== mySeq) return;
       // A missing GSTINAPI_KEY is an expected, documented setup state (see
       // CLAUDE.md quirk #58) rather than a real failure — don't toast it.
       if (!/isn't configured yet/i.test(err.message || "")) {
         toast.error(err.message || "GST lookup failed");
       }
     } finally {
-      setGstLookupLoading(false);
+      if (gstLookupSeqRef.current === mySeq) setGstLookupLoading(false);
     }
   };
 
@@ -141,6 +156,10 @@ export default function AddCustomerPage() {
       toast.error("Invalid PAN Number format");
       return;
     }
+    if (pincode.trim() && pincode.trim().length !== 6) {
+      toast.error("Pincode must be exactly 6 digits");
+      return;
+    }
     if (fssaiLicenseNumber.trim()) {
       if (!/^\d{14}$/.test(fssaiLicenseNumber.trim())) {
         toast.error("FSSAI License Number must be exactly 14 digits");
@@ -150,6 +169,18 @@ export default function AddCustomerPage() {
         toast.error("FSSAI Issue Date and Expiry Date are required when License Number is provided");
         return;
       }
+    }
+    if (fssaiIssueDate && fssaiExpiryDate && fssaiExpiryDate < fssaiIssueDate) {
+      toast.error("FSSAI Expiry Date cannot be before the Issue Date");
+      return;
+    }
+    if (creditLimit.trim() && parseFloat(creditLimit) < 0) {
+      toast.error("Credit Limit cannot be negative");
+      return;
+    }
+    if (creditDays.trim() && parseInt(creditDays) < 0) {
+      toast.error("Credit Days cannot be negative");
+      return;
     }
     setSaving(true);
     try {
@@ -187,7 +218,7 @@ export default function AddCustomerPage() {
       router.push("/customers");
     } catch (err: any) {
       console.error(err);
-      toast.error("Failed to save customer");
+      toast.error(err.message || "Failed to save customer");
     } finally {
       setSaving(false);
     }

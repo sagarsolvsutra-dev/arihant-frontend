@@ -26,53 +26,67 @@ export function exportLedgerToPDF(
   subtitle: string,
   columns: string[],
   rows: any[][],
-  cards: LedgerPdfCard[]
+  cards?: LedgerPdfCard[],
+  companyName?: string
 ) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginX = 14;
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text(title, marginX, 15);
-  doc.setFont("helvetica", "normal");
+  let y = 14;
 
-  doc.setFontSize(9);
-  doc.setTextColor(102, 102, 102);
-  doc.text(subtitle, marginX, 22);
-  doc.setTextColor(0, 0, 0);
-
-  const cardY = 28;
-  const cardHeight = 20;
-  const gap = 4;
-  const totalWidth = pageWidth - marginX * 2;
-  const cardWidth = (totalWidth - gap * (cards.length - 1)) / cards.length;
-
-  cards.forEach((card, i) => {
-    const x = marginX + i * (cardWidth + gap);
-    doc.setDrawColor(217, 217, 217);
-    doc.rect(x, cardY, cardWidth, cardHeight);
-
-    doc.setFontSize(7);
-    doc.setTextColor(102, 102, 102);
-    doc.text(card.label, x + 3, cardY + 7, { maxWidth: cardWidth - 6 });
-
-    const [r, g, b] = card.color ? hexToRgb(card.color) : [17, 17, 17];
-    doc.setTextColor(r, g, b);
+  if (companyName) {
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.text(card.value, x + 3, cardY + 16, { maxWidth: cardWidth - 6 });
-    doc.setFont("helvetica", "normal");
+    doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
-  });
+    doc.text(companyName.toUpperCase(), pageWidth / 2, y, { align: "center" });
+    y += 7;
+  }
+
+  // Party / Account Title (centered, bold)
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(0, 0, 0);
+  doc.text(title.toUpperCase(), pageWidth / 2, y, { align: "center" });
+  y += 5;
+
+  // "Ledger Account"
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(60, 60, 60);
+  doc.text("Ledger Account", pageWidth / 2, y, { align: "center" });
+  y += 5;
+
+  if (subtitle) {
+    doc.setFontSize(8.5);
+    doc.setTextColor(80, 80, 80);
+    doc.text(subtitle, pageWidth / 2, y, { align: "center" });
+    y += 5;
+  }
+
+  // Right-aligned Page 1
+  doc.setFontSize(8);
+  doc.setTextColor(60, 60, 60);
+  doc.text("Page 1", pageWidth - marginX, y, { align: "right" });
+  y += 2;
 
   autoTable(doc, {
-    startY: cardY + cardHeight + 8,
+    startY: y,
     head: [columns],
     body: rows,
-    theme: "striped",
-    headStyles: { fillColor: [17, 17, 17] },
-    margin: { top: 10 },
+    theme: "plain",
+    styles: {
+      fontSize: 8,
+      cellPadding: 2,
+      textColor: [0, 0, 0],
+    },
+    headStyles: {
+      fontStyle: "bold",
+      textColor: [0, 0, 0],
+      lineWidth: { top: 0.5, bottom: 0.5 },
+      lineColor: [0, 0, 0],
+    },
+    margin: { left: marginX, right: marginX },
   });
 
   doc.save(`${title.replace(/\s+/g, "_")}.pdf`);

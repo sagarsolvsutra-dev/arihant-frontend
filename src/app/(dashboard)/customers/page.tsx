@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { EditButton, DeleteButton, LedgerButton } from "@/components/ui/ActionButtons";
 import { Plus, Search, RefreshCw, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -58,11 +58,19 @@ export default function CustomersPage() {
     return () => clearTimeout(timer);
   }, [companyId, page, searchQuery, customerTypeFilter]);
 
+  // Guards against a slower earlier request's response overwriting a faster
+  // later one (e.g. typing "ab" then quickly backspacing to "ax" — if "ab"'s
+  // response arrives after "ax"'s, it would otherwise silently clobber the
+  // already-rendered, already-correct "ax" results).
+  const requestSeqRef = useRef(0);
+
   const loadRecords = async () => {
     if (!companyId) return;
+    const mySeq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const data = await customerService.getCustomers(companyId, page, 10, searchQuery, customerTypeFilter);
+      if (requestSeqRef.current !== mySeq) return;
       if (data.pagination) {
         setRecords((data.data || []).map((i: any) => ({ ...i, id: i._id })));
         setTotalPages(data.pagination.totalPages || 1);
@@ -72,10 +80,11 @@ export default function CustomersPage() {
         setTotalPages(1);
       }
     } catch (err: any) {
+      if (requestSeqRef.current !== mySeq) return;
       console.error(err);
       toast.error(err.message || "An error occurred");
 } finally {
-      setLoading(false);
+      if (requestSeqRef.current === mySeq) setLoading(false);
     }
   };
 
