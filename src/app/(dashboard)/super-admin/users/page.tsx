@@ -225,7 +225,7 @@ export default function UsersPage() {
   };
 
   const getRoleBadgeClass = (role: string) => {
-    if (role === "super_admin") return "bg-gray-900 text-white border-gray-900";
+    if (role === "super_admin") return "bg-brand-600 text-ink-invert border-brand-600";
     if (role === "company_admin") return "bg-gray-200 text-gray-900 border-gray-300";
     return "bg-white text-gray-700 border-gray-300";
   };
@@ -248,7 +248,7 @@ export default function UsersPage() {
             <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500 shrink-0">
               {index + 1}
             </div>
-            <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+            <div className="avatar-brand w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0">
               {u.name.charAt(0).toUpperCase()}
             </div>
             <div>
@@ -402,7 +402,7 @@ export default function UsersPage() {
               onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                 filter === tab.id
-                  ? "bg-gray-900 text-white"
+                  ? "bg-brand-600 text-ink-invert"
                   : "text-gray-600 hover:bg-gray-50"
               }`}
             >
@@ -453,7 +453,7 @@ export default function UsersPage() {
                     type="button"
                     onClick={() => setAddForm({ ...addForm, role: r })}
                     className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                      addForm.role === r ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-50"
+                      addForm.role === r ? "bg-brand-600 text-ink-invert" : "text-gray-600 hover:bg-gray-50"
                     }`}
                   >
                     {r === "company_admin" ? "Company Admin" : "Staff"}

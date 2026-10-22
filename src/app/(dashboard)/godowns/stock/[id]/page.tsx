@@ -60,6 +60,7 @@ interface PurchaseLine {
   godownId?: string;
   caseQty?: number;
   pcsQty?: number;
+  totalPieces?: number;
   beforeGstRate?: number;
   netValue?: number;
 }
@@ -79,6 +80,7 @@ interface PurchaseRow {
   subGroupName: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
   rate: number;
   netValue: number;
 }
@@ -89,6 +91,7 @@ interface SaleLine {
   godownId?: string;
   caseQty?: number;
   pcsQty?: number;
+  totalPieces?: number;
   afterGstRate?: number;
   netValue?: number;
 }
@@ -110,6 +113,7 @@ interface SaleRow {
   subGroupName: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
   rate: number;
   netValue: number;
 }
@@ -221,6 +225,7 @@ export default function GodownStockPage() {
               subGroupName: (line.itemId && itemSubGroupMap.get(line.itemId)) || "-",
               caseQty: line.caseQty || 0,
               pcsQty: line.pcsQty || 0,
+              totalPieces: line.totalPieces || 0,
               rate: line.beforeGstRate || 0,
               netValue: line.netValue || 0,
             });
@@ -298,6 +303,7 @@ export default function GodownStockPage() {
               subGroupName: (line.itemId && itemSubGroupMap.get(line.itemId)) || "-",
               caseQty: line.caseQty || 0,
               pcsQty: line.pcsQty || 0,
+              totalPieces: line.totalPieces || 0,
               rate: line.afterGstRate || 0,
               netValue: line.netValue || 0,
             });
@@ -374,6 +380,14 @@ export default function GodownStockPage() {
     );
   }
 
+  // Carton + loose-Pcs totals. This godown holds items of DIFFERENT packings,
+  // so the aggregate piece count cannot be divided by any single packing —
+  // instead each item row contributes its OWN already-split Case and loose
+  // Pcs, exactly how the Full Report builds its group/grand totals.
+  const sumCase = (pick: (r: ItemRow) => number) => filteredRows.reduce((s, r) => s + pick(r), 0);
+  const caseLooseText = (caseQty: number, loosePcs: number) =>
+    `${caseQty} Case ${+loosePcs.toFixed(1)} Pcs`;
+
   const totalFreshPcs = filteredRows.reduce((s, r) => s + r.freshTotalPcs, 0);
   // Each figure combines two things that would otherwise show as separate, confusing
   // tiles: stock still physically sitting in this godown marked Expired/Damaged (from
@@ -427,6 +441,7 @@ export default function GodownStockPage() {
           <div>
             <div className="text-xs text-gray-500">Total Fresh Pcs</div>
             <div className="text-xl font-bold text-green-700">{totalFreshPcs.toFixed(1)}</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLooseText(sumCase((r) => r.freshCase), sumCase((r) => r.freshPcs))}</div>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -436,6 +451,7 @@ export default function GodownStockPage() {
           <div>
             <div className="text-xs text-gray-500">Total Expired Pcs</div>
             <div className="text-xl font-bold text-amber-700">{totalExpiredPcs.toFixed(1)}</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLooseText(sumCase((r) => r.expiredCase), sumCase((r) => r.expiredPcs))}</div>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -445,6 +461,7 @@ export default function GodownStockPage() {
           <div>
             <div className="text-xs text-gray-500">Total Damaged Pcs</div>
             <div className="text-xl font-bold text-red-700">{totalDamagedPcs.toFixed(1)}</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLooseText(sumCase((r) => r.damagedCase), sumCase((r) => r.damagedPcs))}</div>
           </div>
         </div>
       </div>
@@ -458,10 +475,13 @@ export default function GodownStockPage() {
             { key: "code", header: "Code", accessor: (r: ItemRow) => r.codeBarCode || "-" },
             { key: "freshCase", header: "Fresh Case", align: "right" as const, accessor: (r: ItemRow) => r.freshCase },
             { key: "freshPcs", header: "Fresh Pcs", align: "right" as const, accessor: (r: ItemRow) => r.freshPcs },
+            { key: "freshTotal", header: "Fresh Total", align: "right" as const, accessor: (r: ItemRow) => r.freshTotalPcs },
             { key: "expiredCase", header: "Expired Case", align: "right" as const, accessor: (r: ItemRow) => r.expiredCase },
             { key: "expiredPcs", header: "Expired Pcs", align: "right" as const, accessor: (r: ItemRow) => r.expiredPcs },
+            { key: "expiredTotal", header: "Expired Total", align: "right" as const, accessor: (r: ItemRow) => r.expiredTotalPcs },
             { key: "damagedCase", header: "Damaged Case", align: "right" as const, accessor: (r: ItemRow) => r.damagedCase },
             { key: "damagedPcs", header: "Damaged Pcs", align: "right" as const, accessor: (r: ItemRow) => r.damagedPcs },
+            { key: "damagedTotal", header: "Damaged Total", align: "right" as const, accessor: (r: ItemRow) => r.damagedTotalPcs },
           ]}
           data={filteredRows}
           emptyMessage={
@@ -502,6 +522,7 @@ export default function GodownStockPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: PurchaseRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: PurchaseRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: PurchaseRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: PurchaseRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: PurchaseRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: PurchaseRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}
@@ -538,6 +559,7 @@ export default function GodownStockPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: SaleRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: SaleRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: SaleRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: SaleRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: SaleRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: SaleRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}
@@ -574,6 +596,7 @@ export default function GodownStockPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: ReturnRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: ReturnRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.totalPieces },
                     {
                       key: "condition",
                       header: "Condition",
@@ -619,6 +642,7 @@ export default function GodownStockPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: ReturnRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: ReturnRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.totalPieces },
                     {
                       key: "condition",
                       header: "Condition",

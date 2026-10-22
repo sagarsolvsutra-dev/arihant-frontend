@@ -106,7 +106,7 @@ export default function BankTransferPage() {
   }));
 
   return (
-    <div className="bg-[#f0f0f0] min-h-screen font-sans pb-10">
+    <div className="page-bg min-h-screen font-sans pb-10">
       <FormToolbar
         title="Bank to Bank Transfer"
         onSave={handleSave}

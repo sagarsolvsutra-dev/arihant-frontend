@@ -116,45 +116,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-
-  // Masters
-  getWarehouses: () => request(API_ENDPOINTS.GODOWNS, {}, false),
-  getItems: () => request(API_ENDPOINTS.ITEMS, {}, false),
-  getHSN: () => request(API_ENDPOINTS.HSN, {}, false),
-  getCustomers: () => request(API_ENDPOINTS.CUSTOMERS, {}, false),
-  getSuppliers: () => request(API_ENDPOINTS.SUPPLIERS, {}, false),
-  getSalesmen: () => request(API_ENDPOINTS.SALESMEN, {}, false),
-  getSchemes: () => request(API_ENDPOINTS.SCHEMES, {}, false),
-  getItemGroups: () => request(API_ENDPOINTS.ITEM_GROUPS, {}, false),
-  getBrands: () => request(API_ENDPOINTS.COMPANIES_BRANDS, {}, false),
-
-  // Sales
-  getSales: () => request(API_ENDPOINTS.SALES, {}, false),
-  getSaleReturns: () => request(API_ENDPOINTS.SALE_RETURNS, {}, false),
-
-  // Purchase
-  getPurchases: () => request(API_ENDPOINTS.PURCHASES, {}, false),
-  getPurchaseReturns: () => request(API_ENDPOINTS.PURCHASE_RETURNS, {}, false),
-
-  // Inventory
-  getStock: () => request(API_ENDPOINTS.STOCK, {}, false),
-  getStockTransfer: () => request(API_ENDPOINTS.STOCK_TRANSFERS, {}, false),
-  getStockAdjustment: () => request(API_ENDPOINTS.STOCK_ADJUSTMENT, {}, false),
-  getStockLedger: () => request(API_ENDPOINTS.STOCK_LEDGER, {}, false),
-
-  // Accounts
-  getAccounts: () => request(API_ENDPOINTS.ACCOUNTS, {}, false),
-  getCashReceipt: () => request(API_ENDPOINTS.CASH_RECEIPT, {}, false),
-  getCashPayment: () => request(API_ENDPOINTS.CASH_PAYMENT, {}, false),
-  getBankReceipt: () => request(API_ENDPOINTS.BANK_RECEIPT, {}, false),
-  getBankPayment: () => request(API_ENDPOINTS.BANK_PAYMENT, {}, false),
-  getContra: () => request(API_ENDPOINTS.CONTRA, {}, false),
-  getJournal: () => request(API_ENDPOINTS.JOURNAL, {}, false),
-
-  // Reports
-  getReports: () => request(API_ENDPOINTS.REPORTS, {}, false),
-  getGSTR1: () => request(API_ENDPOINTS.GST_R1, {}, false),
-  getGSTR3B: () => request(API_ENDPOINTS.GST_R3B, {}, false),
 };
 
 export default api;

@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -37,6 +38,15 @@ export interface AccountPayload {
 }
 
 export const accountService = {
+  // Tally-format PDF of this ledger account's statement (see tallyPdf.js).
+  exportStatement: async (id: string, dateFrom?: string, dateTo?: string, filename = "Account_Statement.pdf") => {
+    const p = new URLSearchParams();
+    if (dateFrom) p.set("dateFrom", dateFrom);
+    if (dateTo) p.set("dateTo", dateTo);
+    const q = p.toString();
+    return downloadFile(`${API_ENDPOINTS.ACCOUNTS}/${id}/statement/export${q ? `?${q}` : ""}`, filename);
+  },
+
   getAccounts: (companyId: string, page = 1, limit = 10, search = "") => {
     return request(`${API_ENDPOINTS.ACCOUNTS}?companyId=${companyId}&page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`);
   },

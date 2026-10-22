@@ -410,7 +410,7 @@ export default function EditStockTransferPage() {
   ];
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Stock Transfer - Edit"
         onSave={handleSave}

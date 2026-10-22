@@ -16,6 +16,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -188,10 +189,8 @@ export default function LoginPage() {
         {/* Top Brand Section */}
         <div className="px-8 pt-10 pb-6 text-center border-b border-gray-100">
           {/* Logo */}
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-900 rounded-2xl shadow-lg mb-5">
-            <span className="text-white font-black text-2xl tracking-tighter">
-              AE
-            </span>
+          <div className="flex justify-center mb-5">
+            <BrandLogo size={64} className="rounded-2xl shadow-lg" />
           </div>
           {/* Title */}
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
@@ -199,9 +198,6 @@ export default function LoginPage() {
           </h1>
           <p className="text-sm text-gray-500 mt-1.5">
             Inventory • Billing • Accounting • GST
-          </p>
-          <p className="text-xs text-gray-400 mt-1 font-gujarati">
-            ઇન્વેન્ટરી • બિલિંગ • એકાઉન્ટિંગ • GST
           </p>
         </div>
 
@@ -294,7 +290,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-semibold text-sm py-3 rounded-lg flex items-center justify-center gap-2 transition-all hover:shadow-lg active:scale-[0.98] disabled:cursor-not-allowed group"
+              className="w-full mt-2 bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 disabled:opacity-50 text-ink-invert font-semibold text-sm py-3 rounded-lg flex items-center justify-center gap-2 transition-all hover:shadow-lg active:scale-[0.98] disabled:cursor-not-allowed group"
             >
               {isLoading ? (
                 <>
@@ -331,7 +327,7 @@ export default function LoginPage() {
 
       {/* Forgot Password Modal */}
       {forgotOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-950/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 className="text-base font-bold text-gray-900">Reset password</h2>
@@ -381,7 +377,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="flex-1 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-black disabled:bg-gray-400"
+                    className="flex-1 rounded-lg bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 px-4 py-2.5 text-sm font-semibold text-ink-invert transition-all disabled:opacity-50"
                   >
                     {forgotLoading ? "Sending..." : "Send OTP"}
                   </button>
@@ -469,7 +465,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="flex-1 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-black disabled:bg-gray-400"
+                    className="flex-1 rounded-lg bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 px-4 py-2.5 text-sm font-semibold text-ink-invert transition-all disabled:opacity-50"
                   >
                     {forgotLoading ? "Saving..." : "Set password"}
                   </button>
@@ -487,7 +483,7 @@ export default function LoginPage() {
           <span className="font-bold text-gray-900">SolvSutra Software</span>
         </p>
         <p className="text-[10px] text-gray-400 mt-1">
-          Multi-tenant ERP • GST Ready • Bilingual (EN/ગુજરાતી)
+          Multi-tenant ERP • GST Ready
         </p>
       </div>
     </div>

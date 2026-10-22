@@ -24,7 +24,7 @@ export function PageSkeleton() {
       {/* Table Skeleton Container */}
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
         {/* Table Header */}
-        <div className="bg-gray-900 h-11 w-full border-b border-gray-200 px-4 py-3 flex gap-4">
+        <div className="table-head h-11 w-full px-4 py-3 flex gap-4">
           <Skeleton className="h-4 flex-1 bg-gray-700/50" />
           <Skeleton className="h-4 flex-1 bg-gray-700/50" />
           <Skeleton className="h-4 flex-1 bg-gray-700/50" />

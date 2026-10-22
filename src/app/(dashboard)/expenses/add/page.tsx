@@ -145,7 +145,7 @@ export default function AddExpensePage() {
     .map((n) => ({ value: n._id, label: `${n.type}: ${n.code}` }));
 
   return (
-    <div className="bg-[#f0f0f0] min-h-screen font-sans pb-10">
+    <div className="page-bg min-h-screen font-sans pb-10">
       <FormToolbar
         title="Add Expense"
         onSave={handleSave}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Table, Column } from "@/components/ui/Table";
@@ -27,10 +27,51 @@ interface ItemReportRow {
   purchaseReturnedAmount: number;
   saleReturnedQty: number;
   saleReturnedAmount: number;
+  // Case + loose-Pcs split of every quantity above, computed server-side
+  // (truncation toward zero, so a negative total reads as "0 Case -3 Pcs").
+  purchasedCase: number;
+  purchasedLoosePcs: number;
+  soldCase: number;
+  soldLoosePcs: number;
+  purchaseReturnedCase: number;
+  purchaseReturnedLoosePcs: number;
+  saleReturnedCase: number;
+  saleReturnedLoosePcs: number;
+  currentStockFreshCase: number;
+  currentStockFreshLoosePcs: number;
+  currentStockExpiredCase: number;
+  currentStockExpiredLoosePcs: number;
+  currentStockDamagedCase: number;
+  currentStockDamagedLoosePcs: number;
 }
 
 function money(n: number) {
   return `₹${(n || 0).toFixed(2)}`;
+}
+
+// Mirrors the Full Report's own CaseCell so the two reports present
+// quantities identically — see reports/full-stock/page.tsx.
+// `tone` only recolours the headline number — the Fresh/Expired/Damaged
+// colour cue this page already had is kept rather than flattened to grey.
+function CaseCell({
+  caseQty,
+  pcs,
+  total,
+  tone = "text-gray-900",
+}: {
+  caseQty: number;
+  pcs: number;
+  total: number;
+  tone?: string;
+}) {
+  return (
+    <div className="whitespace-nowrap">
+      <div className={`font-medium ${tone}`}>
+        {caseQty} <span className="text-gray-400">Case</span> {pcs} <span className="text-gray-400">Pcs</span>
+      </div>
+      <div className="text-[11px] text-gray-400">= {total} pcs</div>
+    </div>
+  );
 }
 
 export default function ItemReportPage() {
@@ -77,25 +118,67 @@ export default function ItemReportPage() {
     { key: "itemName", header: "Item Name", primary: true, render: (r) => r.itemName, className: "font-semibold text-gray-900" },
     { key: "subGroupName", header: "Sub Group", render: (r) => r.subGroupName || "-" },
     { key: "packing", header: "Packing", render: (r) => r.packing, className: "text-center" },
-    { key: "purchased", header: "Purchased (Pcs)", render: (r) => r.purchasedQty, className: "text-right" },
-    { key: "purchasedAmount", header: "Purchased Amt", render: (r) => money(r.purchasedAmount), className: "text-right" },
-    { key: "sold", header: "Sold (Pcs)", render: (r) => r.soldQty, className: "text-right" },
-    { key: "soldAmount", header: "Sold Amt", render: (r) => money(r.soldAmount), className: "text-right" },
-    { key: "purchaseReturned", header: "Pur. Ret (Pcs)", render: (r) => r.purchaseReturnedQty, className: "text-right" },
-    { key: "saleReturned", header: "Sale Ret (Pcs)", render: (r) => r.saleReturnedQty, className: "text-right" },
     {
-      key: "stock",
-      header: "Current Stock (Fresh/Exp/Dmg)",
+      key: "purchased",
+      header: "Purchased",
+      render: (r) => <CaseCell caseQty={r.purchasedCase} pcs={r.purchasedLoosePcs} total={r.purchasedQty} />,
+    },
+    { key: "purchasedAmount", header: "Purchased Amt", render: (r) => money(r.purchasedAmount), className: "text-right" },
+    {
+      key: "sold",
+      header: "Sold",
+      render: (r) => <CaseCell caseQty={r.soldCase} pcs={r.soldLoosePcs} total={r.soldQty} />,
+    },
+    { key: "soldAmount", header: "Sold Amt", render: (r) => money(r.soldAmount), className: "text-right" },
+    {
+      key: "purchaseReturned",
+      header: "Pur. Ret",
       render: (r) => (
-        <span className="whitespace-nowrap">
-          <span className="text-green-700 font-semibold">{r.currentStockFreshPcs}</span>
-          {" / "}
-          <span className="text-amber-600">{r.currentStockExpiredPcs}</span>
-          {" / "}
-          <span className="text-red-600">{r.currentStockDamagedPcs}</span>
-        </span>
+        <CaseCell caseQty={r.purchaseReturnedCase} pcs={r.purchaseReturnedLoosePcs} total={r.purchaseReturnedQty} />
       ),
-      className: "text-right",
+    },
+    {
+      key: "saleReturned",
+      header: "Sale Ret",
+      render: (r) => (
+        <CaseCell caseQty={r.saleReturnedCase} pcs={r.saleReturnedLoosePcs} total={r.saleReturnedQty} />
+      ),
+    },
+    {
+      key: "stockFresh",
+      header: "Stock - Fresh",
+      render: (r) => (
+        <CaseCell
+          caseQty={r.currentStockFreshCase}
+          pcs={r.currentStockFreshLoosePcs}
+          total={r.currentStockFreshPcs}
+          tone="text-green-700"
+        />
+      ),
+    },
+    {
+      key: "stockExpired",
+      header: "Stock - Expired",
+      render: (r) => (
+        <CaseCell
+          caseQty={r.currentStockExpiredCase}
+          pcs={r.currentStockExpiredLoosePcs}
+          total={r.currentStockExpiredPcs}
+          tone="text-amber-600"
+        />
+      ),
+    },
+    {
+      key: "stockDamaged",
+      header: "Stock - Damaged",
+      render: (r) => (
+        <CaseCell
+          caseQty={r.currentStockDamagedCase}
+          pcs={r.currentStockDamagedLoosePcs}
+          total={r.currentStockDamagedPcs}
+          tone="text-red-600"
+        />
+      ),
     },
   ];
 
@@ -125,11 +208,18 @@ export default function ItemReportPage() {
         </div>
         <Button
           variant="outline"
-          
+
           onClick={() => reportService.exportReport("items", { companyId: selectedCompanyId, search, dateFrom, dateTo })}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => reportService.exportReport("items", { companyId: selectedCompanyId, search, dateFrom, dateTo }, "pdf")}
+          leftIcon={<FileText size={14} />}
+        >
+          PDF
         </Button>
       </div>
 

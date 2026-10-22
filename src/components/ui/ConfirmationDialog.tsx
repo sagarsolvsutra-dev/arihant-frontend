@@ -41,7 +41,7 @@ const variantConfig = {
     iconColor: "text-gray-700",
     confirmVariant: "primary" as const,
     Icon: Info,
-    confirmClass: "bg-gray-900 hover:bg-black text-white",
+    confirmClass: "bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-ink-invert",
   },
 };
 
@@ -103,7 +103,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
           {/* User info card */}
           {(userName || userEmail) && (
             <div className="mt-3 flex items-center gap-3 p-2.5 bg-gray-50 rounded-lg border border-gray-100">
-              <div className="w-9 h-9 rounded-full bg-gray-900 text-white font-semibold text-sm flex items-center justify-center shrink-0">
+              <div className="avatar-brand w-9 h-9 rounded-xl font-semibold text-sm flex items-center justify-center shrink-0">
                 {userName ? userName.charAt(0).toUpperCase() : "U"}
               </div>
               <div className="min-w-0 flex-1">

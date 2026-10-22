@@ -2,6 +2,20 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatDate } from "./date";
 
+// Mirrors the design tokens in globals.css (and the backend's
+// utils/exportTheme.js) so a PDF generated client-side looks like the same
+// product as one generated server-side.
+const THEME = {
+  brand: [79, 70, 229] as [number, number, number],      // Indigo 600
+  brandDeep: [67, 56, 202] as [number, number, number],  // Indigo 700
+  brandSoft: [238, 242, 255] as [number, number, number],// Indigo 50
+  ink: [30, 27, 75] as [number, number, number],         // Indigo 950
+  inkMuted: [107, 114, 128] as [number, number, number], // Gray 500
+  line: [229, 231, 240] as [number, number, number],     // Light Lavender
+  white: [255, 255, 255] as [number, number, number],
+};
+
+
 function hexToRgb(hex: string): [number, number, number] {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   if (!m) return [17, 17, 17];
@@ -38,7 +52,7 @@ export function exportLedgerToPDF(
   if (companyName) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(14);
-    doc.setTextColor(0, 0, 0);
+    doc.setTextColor(...THEME.ink);
     doc.text(companyName.toUpperCase(), pageWidth / 2, y, { align: "center" });
     y += 7;
   }
@@ -46,27 +60,27 @@ export function exportLedgerToPDF(
   // Party / Account Title (centered, bold)
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.setTextColor(0, 0, 0);
+  doc.setTextColor(...THEME.brand);
   doc.text(title.toUpperCase(), pageWidth / 2, y, { align: "center" });
   y += 5;
 
   // "Ledger Account"
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.setTextColor(60, 60, 60);
+  doc.setTextColor(...THEME.inkMuted);
   doc.text("Ledger Account", pageWidth / 2, y, { align: "center" });
   y += 5;
 
   if (subtitle) {
     doc.setFontSize(8.5);
-    doc.setTextColor(80, 80, 80);
+    doc.setTextColor(...THEME.inkMuted);
     doc.text(subtitle, pageWidth / 2, y, { align: "center" });
     y += 5;
   }
 
   // Right-aligned Page 1
   doc.setFontSize(8);
-  doc.setTextColor(60, 60, 60);
+  doc.setTextColor(...THEME.inkMuted);
   doc.text("Page 1", pageWidth - marginX, y, { align: "right" });
   y += 2;
 
@@ -74,18 +88,21 @@ export function exportLedgerToPDF(
     startY: y,
     head: [columns],
     body: rows,
-    theme: "plain",
+    theme: "grid",
     styles: {
       fontSize: 8,
       cellPadding: 2,
-      textColor: [0, 0, 0],
+      textColor: THEME.ink,
+      lineColor: THEME.line,
+      lineWidth: 0.1,
     },
     headStyles: {
       fontStyle: "bold",
-      textColor: [0, 0, 0],
-      lineWidth: { top: 0.5, bottom: 0.5 },
-      lineColor: [0, 0, 0],
+      fillColor: THEME.brand,
+      textColor: THEME.white,
+      lineColor: THEME.brand,
     },
+    alternateRowStyles: { fillColor: THEME.brandSoft },
     margin: { left: marginX, right: marginX },
   });
 
@@ -104,7 +121,9 @@ export function exportTableToPDF(title: string, columns: string[], rows: any[][]
     head: [columns],
     body: rows,
     theme: "striped",
-    headStyles: { fillColor: [0, 0, 0] },
+    headStyles: { fillColor: THEME.brand, textColor: THEME.white },
+    styles: { textColor: THEME.ink, lineColor: THEME.line },
+    alternateRowStyles: { fillColor: THEME.brandSoft },
   });
 
   doc.save(`${title.replace(/\s+/g, "_")}.pdf`);
@@ -208,8 +227,9 @@ export function exportInvoiceToPDF(
     head: [columns],
     body: rows,
     theme: "grid",
-    headStyles: { fillColor: [66, 66, 66] },
-    styles: { fontSize: 8 },
+    headStyles: { fillColor: THEME.brand, textColor: THEME.white },
+    styles: { fontSize: 8, textColor: THEME.ink, lineColor: THEME.line },
+    alternateRowStyles: { fillColor: THEME.brandSoft },
   });
 
   const finalY = (doc as any).lastAutoTable.finalY || tableY;

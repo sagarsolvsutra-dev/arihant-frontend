@@ -51,7 +51,7 @@ export function PermissionMatrix({ permissions, onChange }: PermissionMatrixProp
         <div className="max-h-[360px] overflow-y-auto overflow-x-auto">
           <table className="w-full text-xs min-w-[480px]">
             <thead className="sticky top-0 z-10">
-              <tr className="bg-gray-900 text-white">
+              <tr className="table-head">
                 <th className="text-left px-3 py-2 font-semibold">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -124,7 +124,7 @@ export function PermissionMatrix({ permissions, onChange }: PermissionMatrixProp
                                 onClick={() => onChange(toggleActionInPermissions(permissions, moduleKey, action))}
                                 className={`inline-flex items-center justify-center w-6 h-6 rounded border transition-colors ${
                                   checked
-                                    ? "bg-gray-900 border-gray-900 text-white"
+                                    ? "bg-brand-600 border-brand-600 text-ink-invert"
                                     : "bg-white border-gray-300 hover:border-gray-500"
                                 }`}
                                 title={`${ACTION_LABELS[action]} — ${PERMISSION_LABELS[moduleKey]}`}

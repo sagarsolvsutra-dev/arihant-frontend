@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { MoreVertical, Image as ImageIcon, ChevronDown } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { MoreVertical, Image as ImageIcon, ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
 export interface Column<T> {
   key: string;
@@ -12,6 +12,14 @@ export interface Column<T> {
   accessor?: ((row: T, index: number) => React.ReactNode) | keyof T;
   className?: string;
   primary?: boolean;
+  /**
+   * Opt a column into click-to-sort. Supply `sortValue` to sort on the raw
+   * underlying value — `render`/`accessor` usually return JSX, which can't be
+   * compared. Without `sortValue` the column stays unsorted even if
+   * `sortable` is set, so a page can never accidentally sort on JSX.
+   */
+  sortable?: boolean;
+  sortValue?: (row: T) => string | number | null | undefined;
 }
 
 export interface TableProps<T> {
@@ -69,6 +77,45 @@ export function Table<T = any>({
   pagination,
   emptyMessage = "No data available",
 }: TableProps<T>) {
+  // Click-to-sort. NOTE: this sorts the rows the table was HANDED — on a
+  // server-paginated page that means the current page only, which is the
+  // honest behaviour for a client-side sort (sorting across pages would
+  // need the ordering pushed down into every controller). On pages that
+  // fetch everything in one response it sorts the whole set.
+  const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+
+  const toggleSort = (col: Column<T>) => {
+    if (!col.sortable || !col.sortValue) return;
+    setSort((prev) => {
+      if (!prev || prev.key !== col.key) return { key: col.key, dir: "asc" };
+      if (prev.dir === "asc") return { key: col.key, dir: "desc" };
+      return null; // third click clears, back to the data's natural order
+    });
+  };
+
+  const sortedData = useMemo(() => {
+    if (!sort) return data;
+    const col = columns.find((c) => c.key === sort.key);
+    if (!col?.sortValue) return data;
+    const factor = sort.dir === "asc" ? 1 : -1;
+    // Copy first — never sort the caller's array in place.
+    return [...data].sort((a, b) => {
+      const av = col.sortValue!(a);
+      const bv = col.sortValue!(b);
+      // Blanks always sink to the bottom regardless of direction, so an
+      // empty cell never outranks a real value.
+      const aEmpty = av == null || av === "";
+      const bEmpty = bv == null || bv === "";
+      if (aEmpty && bEmpty) return 0;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
+      return String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" }) * factor;
+    });
+  }, [data, sort, columns]);
+
+  // Everything below renders from the sorted view, not the raw prop.
+  data = sortedData;
   // Deleting the last record on a page (or any delete that shrinks totalPages
   // below the page you're currently viewing) used to leave the page stranded:
   // the empty-result page renders "No data available" with no pagination bar
@@ -89,15 +136,42 @@ export function Table<T = any>({
         <table className="w-full border-collapse table-fixed">
           {/* Table Header */}
           <thead>
-            <tr className="bg-black text-white text-xs font-semibold uppercase tracking-wider h-11 border-b border-gray-200">
-              {columns.map((column, idx) => (
-                <th
-                  key={column.key || `col-${idx}-${column.header || ""}`}
-                  className={`px-4 py-3 border-r border-gray-800 last:border-r-0 text-${column.align || "left"} font-medium text-white ${column.className || ""}`}
-                >
-                  {column.header}
-                </th>
-              ))}
+            <tr className="table-head text-xs font-semibold uppercase tracking-wider h-11">
+              {columns.map((column, idx) => {
+                const canSort = !!(column.sortable && column.sortValue);
+                const active = sort?.key === column.key;
+                return (
+                  <th
+                    key={column.key || `col-${idx}-${column.header || ""}`}
+                    aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : undefined}
+                    className={`px-4 py-3 border-r border-brand-100 last:border-r-0 text-${column.align || "left"} font-semibold ${column.className || ""}`}
+                  >
+                    {canSort ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(column)}
+                        title={`Sort by ${column.header}`}
+                        className={`inline-flex items-center gap-1 hover:text-brand-900 transition-colors cursor-pointer uppercase tracking-wider ${
+                          active ? "text-brand-900" : ""
+                        } ${column.align === "right" ? "flex-row-reverse" : ""}`}
+                      >
+                        {column.header}
+                        {active ? (
+                          sort!.dir === "asc" ? (
+                            <ChevronUp className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3 shrink-0" />
+                          )
+                        ) : (
+                          <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-40" />
+                        )}
+                      </button>
+                    ) : (
+                      column.header
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
 
@@ -126,7 +200,7 @@ export function Table<T = any>({
                 <tr
                   key={getRowKey(row, rowIndex)}
                   onClick={() => onRowClick && onRowClick(row)}
-                  className={`h-14 transition-colors hover:bg-gray-50/70 ${
+                  className={`h-14 transition-colors even:bg-surface-muted/50 hover:bg-brand-50 ${
                     onRowClick ? "cursor-pointer" : ""
                   }`}
                 >
@@ -210,7 +284,7 @@ function MobileCard<T>({
   // Word-bounded match — a bare substring test would also match e.g. a future
   // "Transaction No" header (which literally contains "action"), misclassifying it
   // as the actions slot and silently breaking that page's mobile card layout.
-  const isActionsColumn = (col: Column<T>) => /(^|\s)actions?(\s|$)/i.test(col.header) || /ક્રિયા/.test(col.header) || col.key === "actions";
+  const isActionsColumn = (col: Column<T>) => /(^|\s)actions?(\s|$)/i.test(col.header) || col.key === "actions";
   const actionsColumn = columns.find(isActionsColumn);
   const actionsColIndex = columns.findIndex(isActionsColumn);
   
@@ -248,7 +322,7 @@ function MobileCard<T>({
             }}
             className="mt-2.5 flex items-center gap-1 text-xs font-medium text-indigo-600"
           >
-            વિગત (Details)
+            Details
             <ChevronDown
               size={14}
               className={`transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -289,14 +363,14 @@ function PaginationBar({
           disabled={pagination.currentPage === 1}
           className="px-3 py-1.5 border border-gray-200 rounded text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
         >
-          &laquo; પ્રથમ (First)
+          &laquo; First
         </button>
         <button
           onClick={() => pagination.onPageChange(pagination.currentPage - 1)}
           disabled={pagination.currentPage === 1}
           className="px-3 py-1.5 border border-gray-200 rounded text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
         >
-          &lsaquo; પાછળ (Back)
+          &lsaquo; Back
         </button>
 
         {(() => {
@@ -318,7 +392,7 @@ function PaginationBar({
               <button
                 key={i}
                 onClick={() => pagination.onPageChange(i)}
-                className={`px-3 py-1.5 border rounded transition-colors ${i === pagination.currentPage ? "bg-black text-white border-black" : "border-gray-200 hover:bg-gray-50 text-gray-700"}`}
+                className={`px-3 py-1.5 border rounded transition-colors ${i === pagination.currentPage ? "bg-gradient-to-br from-brand-600 to-brand-700 text-ink-invert border-brand-700 shadow-sm" : "border-line hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-ink-muted"}`}
               >
                 {i}
               </button>
@@ -342,14 +416,14 @@ function PaginationBar({
           disabled={pagination.currentPage === pagination.totalPages}
           className="px-3 py-1.5 border border-gray-200 rounded text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
         >
-          આગળ (Next) &rsaquo;
+          Next &rsaquo;
         </button>
         <button
           onClick={() => pagination.onPageChange(pagination.totalPages)}
           disabled={pagination.currentPage === pagination.totalPages}
           className="px-3 py-1.5 border border-gray-200 rounded text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
         >
-          છેલ્લું (Last) &raquo;
+          Last &raquo;
         </button>
       </div>
     </div>
@@ -370,7 +444,7 @@ function MobilePaginationBar({
           disabled={pagination.currentPage === 1}
           className="px-3 py-1.5 border border-gray-200 rounded-lg bg-white text-gray-600 disabled:opacity-40 text-xs font-medium hover:bg-gray-50 transition-colors"
         >
-          &lsaquo; પાછળ
+          &lsaquo; Back
         </button>
         
         <div className="flex items-center gap-1 overflow-x-auto">
@@ -383,7 +457,7 @@ function MobilePaginationBar({
                 <button
                   key={i}
                   onClick={() => pagination.onPageChange(i)}
-                  className={`min-w-8 h-8 rounded transition-colors text-xs font-medium ${i === pagination.currentPage ? "bg-black text-white" : "bg-white border border-gray-200 text-gray-700"}`}
+                  className={`min-w-8 h-8 rounded transition-colors text-xs font-medium ${i === pagination.currentPage ? "bg-gradient-to-br from-brand-600 to-brand-700 text-ink-invert shadow-sm" : "bg-surface border border-line text-ink-muted"}`}
                 >
                   {i}
                 </button>
@@ -398,11 +472,11 @@ function MobilePaginationBar({
           disabled={pagination.currentPage === pagination.totalPages}
           className="px-3 py-1.5 border border-gray-200 rounded-lg bg-white text-gray-600 disabled:opacity-40 text-xs font-medium hover:bg-gray-50 transition-colors"
         >
-          આગળ &rsaquo;
+          Next &rsaquo;
         </button>
       </div>
       <div className="flex items-center justify-end gap-2 text-xs text-gray-500 font-medium mt-1">
-        પાનું (Page)
+        Page
         <input
           // Remounts the input whenever the actual current page changes (via Prev/
           // Next/a numbered button), so its uncontrolled `defaultValue` re-applies —
@@ -423,7 +497,7 @@ function MobilePaginationBar({
             }
           }}
         />
-        જાઓ (Go)
+        Go
       </div>
     </div>
   );
@@ -437,8 +511,8 @@ export const StatusBadge: React.FC<{ status: "Active" | "Inactive" | string }> =
       className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200
         ${
           isActive
-            ? "bg-green-50 text-green-600 border border-green-200/50"
-            : "bg-red-50 text-red-600 border border-red-200/50"
+            ? "bg-success-50 text-success-700 border border-success-200"
+            : "bg-danger-50 text-danger-700 border border-danger-200"
         }`}
     >
       {status}
@@ -450,11 +524,11 @@ export const StatusBadge: React.FC<{ status: "Active" | "Inactive" | string }> =
 export const QtyBadge: React.FC<{ qty: number; alertQty: number }> = ({ qty, alertQty }) => {
   const isLow = qty <= alertQty;
   return isLow ? (
-    <span className="inline-flex items-center justify-center min-w-[28px] h-[28px] px-2 rounded-full text-xs font-semibold bg-red-50 text-red-500 border border-red-100">
+    <span className="inline-flex items-center justify-center min-w-[28px] h-[28px] px-2 rounded-full text-xs font-semibold bg-danger-50 text-danger-600 border border-danger-200">
       {qty}
     </span>
   ) : (
-    <span className="text-gray-800 font-medium">{qty}</span>
+    <span className="text-ink font-medium">{qty}</span>
   );
 };
 

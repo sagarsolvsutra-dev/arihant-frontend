@@ -23,6 +23,9 @@ export const API_ENDPOINTS = {
   // Dashboard
   DASHBOARD: `${API_BASE_URL}/dashboard`,
 
+  // Notifications (header bell)
+  NOTIFICATIONS: `${API_BASE_URL}/notifications`,
+
   // Masters
   GODOWNS: `${API_BASE_URL}/godowns`,
   GODOWN_GROUPS: `${API_BASE_URL}/godown-groups`,
@@ -32,12 +35,10 @@ export const API_ENDPOINTS = {
   SUPPLIERS: `${API_BASE_URL}/suppliers`,
   SALESMEN: `${API_BASE_URL}/salesmen`,
   SCHEMES: `${API_BASE_URL}/schemes`,
-  ITEM_GROUPS: `${API_BASE_URL}/item-groups`,
   ITEM_NAMES: `${API_BASE_URL}/item-names`,
   ITEM_SUB_GROUPS: `${API_BASE_URL}/item-sub-groups`,
   CUSTOMER_GROUPS: `${API_BASE_URL}/customer-groups`,
   SUPPLIER_GROUPS: `${API_BASE_URL}/supplier-groups`,
-  COMPANIES_BRANDS: `${API_BASE_URL}/companies-brands`,
   OPENING_BILLS: `${API_BASE_URL}/opening-bills`,
 
   // Sales
@@ -52,29 +53,17 @@ export const API_ENDPOINTS = {
   STOCK: `${API_BASE_URL}/stock`,
   STOCK_TRANSFERS: `${API_BASE_URL}/stock-transfers`,
   EXPORT_LIST: `${API_BASE_URL}/export-list`,
-  STOCK_ADJUSTMENT: `${API_BASE_URL}/stock-adjustment`,
-  STOCK_LEDGER: `${API_BASE_URL}/stock-ledger`,
 
   // Accounts
   ACCOUNTS: `${API_BASE_URL}/accounts`,
-  CASH_RECEIPT: `${API_BASE_URL}/cash-receipt`,
-  CASH_PAYMENT: `${API_BASE_URL}/cash-payment`,
-  BANK_RECEIPT: `${API_BASE_URL}/bank-receipt`,
-  BANK_PAYMENT: `${API_BASE_URL}/bank-payment`,
-  CONTRA: `${API_BASE_URL}/contra`,
-  JOURNAL: `${API_BASE_URL}/journal`,
   BANK_ACCOUNTS: `${API_BASE_URL}/bank-accounts`,
   PAYMENTS: `${API_BASE_URL}/payments`,
   ACCOUNT_GROUPS: `${API_BASE_URL}/account-groups`,
-  // ACCOUNTS already exists above (was a dead forward-declared placeholder —
-  // now genuinely live, used by accountService.ts).
   NARRATIONS: `${API_BASE_URL}/narrations`,
   GST_LOOKUP: `${API_BASE_URL}/gst/lookup`,
 
   // Reports
   REPORTS: `${API_BASE_URL}/reports`,
-  GST_R1: `${API_BASE_URL}/gstr1`,
-  GST_R3B: `${API_BASE_URL}/gstr3b`,
 };
 
 export default API_BASE_URL;

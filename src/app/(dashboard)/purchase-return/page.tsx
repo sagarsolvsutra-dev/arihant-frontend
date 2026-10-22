@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
+import { EditButton, DeleteButton, PrintButton } from "@/components/ui/ActionButtons";
 import { Plus, FileSpreadsheet, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -13,12 +13,10 @@ import { useCompany } from "@/context/CompanyContext";
 import { purchaseReturnService } from "@/services/purchaseReturnService";
 import { godownService } from "@/services/godownService";
 import { itemService } from "@/services/itemService";
-import { supplierService } from "@/services/supplierService";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
 import { canAction } from "@/lib/permissions";
-import { exportInvoiceToPDF } from "@/lib/pdf";
 
 interface PurchaseReturnRecord {
   _id: string;
@@ -125,16 +123,14 @@ export default function PurchaseReturnListPage() {
     setPage(1);
   };
 
+  // Streams the server-rendered GST debit memo for this one purchase return.
+  // The backend renders it (company letterhead, GST breakdown, totals) — this
+  // used to be an approximation built client-side with jsPDF.
   const handleDownloadInvoice = async (record: PurchaseReturnRecord) => {
-    if (!activeCompany) return;
     try {
-      const fullRecord = await purchaseReturnService.getPurchaseReturnById(record._id);
-      const supplier = typeof fullRecord.supplierId === "string" 
-        ? await supplierService.getSupplierById(fullRecord.supplierId) 
-        : fullRecord.supplierId;
-      exportInvoiceToPDF(fullRecord, "Purchase Return", activeCompany, supplier);
-    } catch (error) {
-      toast.error("Failed to generate PDF");
+      await purchaseReturnService.downloadInvoice(record._id, `Debit_Memo_${record.returnNo}.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
     }
   };
 
@@ -189,6 +185,7 @@ export default function PurchaseReturnListPage() {
     },
     { key: "totalCase", header: "Case", accessor: (r: PurchaseReturnRecord) => r.totalCase ?? 0 },
     { key: "totalPcsLoose", header: "Loose", accessor: (r: PurchaseReturnRecord) => r.totalPcs ?? 0 },
+    { key: "totalQty", header: "Total Qty", accessor: (r: PurchaseReturnRecord) => (r.totalQty ?? 0).toFixed(0) },
     {
       key: "netAmount",
       header: "Net Amount",
@@ -204,9 +201,7 @@ export default function PurchaseReturnListPage() {
       header: "Actions",
       accessor: (r: PurchaseReturnRecord) => (
         <div className="flex gap-2 items-center">
-          <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(r)} title="Download PDF" className="p-1 h-auto text-gray-500 hover:text-gray-900">
-            <FileDown size={15} />
-          </Button>
+          {canAction("purchaseReturn", "view") && <PrintButton onClick={() => handleDownloadInvoice(r)} />}
           {canAction("purchaseReturn", "edit") && <EditButton onClick={() => router.push(`/purchase-return/edit/${r._id}`)} />}
           {canAction("purchaseReturn", "delete") && <DeleteButton onClick={() => { setDeletingRecord(r); setIsDeleteOpen(true); }} />}
         </div>

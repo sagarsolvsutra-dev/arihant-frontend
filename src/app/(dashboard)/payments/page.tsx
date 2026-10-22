@@ -13,6 +13,7 @@ import { paymentService } from "@/services/paymentService";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
 import { canAction } from "@/lib/permissions";
+import { FileText } from "lucide-react";
 
 export default function PaymentsPage() {
   const router = useRouter();
@@ -67,6 +68,16 @@ export default function PaymentsPage() {
     (r.partyId?.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
     (r.referenceNo || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleExportPdf = async () => {
+    try {
+      // The page filters its list client-side, so only the server-supported
+      // filters are forwarded; the PDF is the full register.
+      await paymentService.exportStatement({});
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download PDF");
+    }
+  };
 
   const columns = [
     { key: "paymentDate", header: "Date", accessor: (r: any) => formatDate(r.paymentDate) },
@@ -137,11 +148,18 @@ export default function PaymentsPage() {
           <h1 className="text-lg font-bold text-gray-900">Payments</h1>
           <p className="text-xs text-gray-500 mt-0.5">Manage incoming and outgoing payments</p>
         </div>
-        {canAction("payments", "create") && (
-          <Button onClick={() => router.push("/payments/add")} size="sm" leftIcon={<Plus size={14} />} className="btn-primary !px-3 !py-1.5">
-            Add Payment
+        <div className="flex items-center gap-2">
+          {/* Tally-format PDF of the payment register — same server-side
+              renderer as every other ledger PDF in the app. */}
+          <Button variant="outline" size="sm" leftIcon={<FileText size={14} />} onClick={handleExportPdf} title="Download PDF">
+            PDF
           </Button>
-        )}
+          {canAction("payments", "create") && (
+            <Button onClick={() => router.push("/payments/add")} size="sm" leftIcon={<Plus size={14} />} className="btn-primary !px-3 !py-1.5">
+              Add Payment
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">

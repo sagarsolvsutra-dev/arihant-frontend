@@ -443,7 +443,7 @@ export default function CompaniesPage() {
               <div
                 className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isInactive
                     ? "bg-gray-300 text-gray-500"
-                    : "bg-gray-900 text-white"
+                    : "bg-brand-600 text-ink-invert"
                   }`}
               >
                 <Building2 size={16} />
@@ -591,7 +591,7 @@ export default function CompaniesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-gray-900">
-            કંપનીઓ (Companies)
+            Companies
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             All registered companies in the system

@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -52,5 +53,18 @@ export const saleReturnService = {
     return request(`${API_ENDPOINTS.SALE_RETURNS}/${id}`, {
       method: "DELETE",
     });
+  },
+  // Streams the server-rendered GST tax-invoice PDF for ONE sale return.
+  // Goes through downloadFile() (fetch + blob + throwaway <a download>) rather
+  // than window.open() on the URL — a blocked/hijacked popup makes
+  // window.open() fall back to navigating the CURRENT tab, which is what caused
+  // the "clicking Excel refreshes the page" bug. See lib/download.ts. The real
+  // filename comes off the response's Content-Disposition; `filename` is only a
+  // fallback. Throws on failure so the calling page can toast the real message.
+  downloadInvoice: (id: string, filename?: string) => {
+    return downloadFile(
+      `${API_ENDPOINTS.SALE_RETURNS}/${id}/invoice`,
+      filename || `Credit_Memo_${id}.pdf`
+    );
   },
 };

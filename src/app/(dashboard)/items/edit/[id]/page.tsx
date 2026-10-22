@@ -597,7 +597,7 @@ export default function EditItemPage() {
   });
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Item - Edit"
         onSave={handleSave}

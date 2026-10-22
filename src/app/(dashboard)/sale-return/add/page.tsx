@@ -689,6 +689,7 @@ export default function AddSaleReturnPage() {
     { key: "mrp", header: "MRP Rs", align: "right" as const, accessor: (l: Line) => l.mrp.toFixed(2) },
     { key: "case", header: "Case", align: "right" as const, accessor: (l: Line) => l.caseQty },
     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (l: Line) => l.pcsQty },
+    { key: "totalPieces", header: "Total Pcs", align: "right" as const, accessor: (l: Line) => l.totalPieces },
     {
       key: "condition",
       header: "Condition",
@@ -717,7 +718,7 @@ export default function AddSaleReturnPage() {
   ];
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Sale Return - Add"
         onSave={handleSave}

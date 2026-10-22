@@ -10,7 +10,7 @@ import { useCompany } from "@/context/CompanyContext";
 import { bankAccountService } from "@/services/bankAccountService";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
-import { exportLedgerToPDF } from "@/lib/pdf";
+import { TallyStatement, TallyViewToggle, formatTallyDate } from "@/components/ui/TallyStatement";
 
 export default function BankStatementPage() {
   const params = useParams();
@@ -19,6 +19,10 @@ export default function BankStatementPage() {
   
   const { activeCompany } = useCompany();
   const companyId = activeCompany?._id;
+  // Tally Statement is the default view — it is the printable, Tally-style
+  // ledger users actually asked for; Data Grid keeps the richer per-row
+  // narration chips and colour coding for on-screen work.
+  const [viewMode, setViewMode] = useState<"tally" | "grid">("tally");
 
   const [loading, setLoading] = useState(true);
   const [bankAccount, setBankAccount] = useState<any>(null);
@@ -126,32 +130,58 @@ export default function BankStatementPage() {
     }
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     if (!bankAccount) return;
-    
-    const pdfRows = transactions.map((t) => [
-      formatDate(t.date),
-      t.ref,
-      t.particulars,
-      t.type,
-      t.credit > 0 ? `+${t.credit.toFixed(2)}` : "-",
-      t.debit > 0 ? `-${t.debit.toFixed(2)}` : "-",
-      t.balance.toFixed(2)
-    ]);
-
-    exportLedgerToPDF(
-      `${bankAccount.bankName || "Bank"} Statement`,
-      `A/c No: ${bankAccount.accountNumber || "-"} | Branch: ${bankAccount.branch || "-"}`,
-      ["Date", "Ref No.", "Particulars (Party)", "Voucher Type", "Money In (Rs)", "Money Out (Rs)", "Balance (Rs)"],
-      pdfRows,
-      [
-        { label: "Opening Balance", value: `Rs ${openingBalanceAsOf.toFixed(2)}` },
-        { label: "Total Money In", value: `Rs ${totalIn.toFixed(2)}`, color: "#15803d" },
-        { label: "Total Money Out", value: `Rs ${totalOut.toFixed(2)}`, color: "#dc2626" },
-        { label: "Current Balance", value: `Rs ${(bankAccount.currentBalance || 0).toFixed(2)}`, color: "#1d4ed8" },
-      ]
-    );
+    // Server-rendered by utils/tallyPdf.js — the identical renderer behind the
+    // Customer/Supplier ledger PDFs, so every statement in the app prints on
+    // the same letterhead. Replaces this page's old client-side jsPDF table,
+    // which looked nothing like the ledger PDFs.
+    const safe = String(bankAccount.bankName || "Bank").replace(/[^A-Za-z0-9_-]/g, "_");
+    try {
+      await bankAccountService.exportStatement(id, dateFrom, dateTo, `${safe}_Statement.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download statement PDF");
+    }
   };
+
+  // ---- Tally Statement derivations -------------------------------------
+  // `transactions` already carries the Opening Balance as its own first row
+  // (index 0) for the Data Grid. The Tally view renders that row itself from
+  // the open* props, so the entries list must EXCLUDE it or it prints twice.
+  const openingRow = transactions[0];
+  const tallyEntries = transactions.slice(1).map((t) => ({
+    id: t._id,
+    date: t.date,
+    particulars: t.particulars,
+    type: t.type,
+    vchType: t.type,
+    vchNo: t.ref,
+    ref: t.ref,
+    // A bank account is a creditor-style ledger: money IN is a Credit and
+    // increases the balance, money OUT is a Debit — the same direction this
+    // page's own running balance and the server-side PDF both use.
+    opposingDrCr: t.credit > 0 ? "Dr" : "Cr",
+    debit: t.debit,
+    credit: t.credit,
+    narrations: t.narrations,
+  }));
+
+  const openDebit = openingRow?.debit || 0;
+  const openCredit = openingRow?.credit || 0;
+  const openTag = openCredit > 0 ? "Cr" : "Dr";
+  const openDateStr = formatTallyDate(openingRow?.date);
+
+  // Subtotals MUST include the opening amounts — see TallyStatement's prop
+  // docs; it derives the closing-balance balancing row from these two.
+  const subtotalDebit = openDebit + tallyEntries.reduce((sum, e) => sum + (e.debit || 0), 0);
+  const subtotalCredit = openCredit + tallyEntries.reduce((sum, e) => sum + (e.credit || 0), 0);
+
+  const dateRangeText =
+    dateFrom || dateTo
+      ? `${dateFrom ? formatTallyDate(dateFrom) : "Beginning"} to ${dateTo ? formatTallyDate(dateTo) : "Date"}`
+      : transactions.length > 1
+        ? `${formatTallyDate(transactions[1].date)} to ${formatTallyDate(transactions[transactions.length - 1].date)}`
+        : "All Transactions";
 
   const columns = [
     { key: "date", header: "Date", accessor: (r: any) => formatDate(r.date) },
@@ -239,6 +269,7 @@ export default function BankStatementPage() {
                className="!py-1.5 !text-xs"
              />
            </div>
+           <TallyViewToggle value={viewMode} onChange={setViewMode} />
            <Button variant="outline" onClick={handleDownloadPDF} title="Download PDF">
              <FileDown size={16} className="mr-2" /> PDF
            </Button>
@@ -267,12 +298,39 @@ export default function BankStatementPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-          <h3 className="font-semibold text-gray-800">Transaction Ledger</h3>
+      {viewMode === "tally" ? (
+        <TallyStatement
+          company={activeCompany}
+          party={{
+            name: bankAccount?.bankName,
+            address: [bankAccount?.accountNumber ? `A/C ${bankAccount.accountNumber}` : "", bankAccount?.branch || ""]
+              .filter(Boolean)
+              .join(" - "),
+          }}
+          partyFallbackName="Bank Account"
+          dateRangeText={dateRangeText}
+          entries={tallyEntries}
+          isLoading={loading}
+          showOpening
+          openDateStr={openDateStr}
+          openTag={openTag}
+          openDebit={openDebit}
+          openCredit={openCredit}
+          subtotalDebit={subtotalDebit}
+          subtotalCredit={subtotalCredit}
+          emptyMessage="No transactions found."
+          paymentVchTypeLabel="Payment"
+          onVoucherClick={(e) => e.id && router.push(`/payments/edit/${e.id}`)}
+          isVoucherClickable={(e) => Boolean(e.id) && e.id !== "opening"}
+        />
+      ) : (
+        <div className="card">
+          <div className="p-4 border-b border-line flex justify-between items-center">
+            <h3 className="font-semibold text-ink">Transaction Ledger</h3>
+          </div>
+          <Table columns={columns} data={transactions} isLoading={loading} emptyMessage="No transactions found." />
         </div>
-        <Table columns={columns} data={transactions} isLoading={loading} emptyMessage="No transactions found." />
-      </div>
+      )}
     </div>
   );
 }

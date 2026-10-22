@@ -46,4 +46,29 @@ export const companyService = {
       method: "DELETE",
     });
   },
+  // Self-service edit of the caller's OWN company only — the backend resolves the
+  // company from req.user.companyId and ignores any id sent, and accepts only the
+  // letterhead / tax-invoice fields below (never name/code/isActive, which stay a
+  // super-admin action via updateCompany above). Sending "" genuinely clears a
+  // field, so the caller must send every field it manages, not just the filled ones.
+  // defaultBankAccountId is the one exception: it is an ObjectId ref, so it must be
+  // cleared with null — "" fails Mongoose's cast and 500s.
+  updateMyCompany: (payload: {
+    address?: string;
+    phone?: string;
+    email?: string;
+    gstNo?: string;
+    panNo?: string;
+    // Printed tax-invoice letterhead / footer.
+    state?: string;
+    mobile2?: string;
+    jurisdiction?: string;
+    chequeReturnCharges?: number;
+    defaultBankAccountId?: string | null;
+  }) => {
+    return request(`${API_ENDPOINTS.COMPANIES}/my-company`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
 };

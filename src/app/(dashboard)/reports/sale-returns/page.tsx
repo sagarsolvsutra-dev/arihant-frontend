@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
@@ -27,6 +27,9 @@ interface SaleReturnLine {
   condition: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
+  freeQty: number;
+  packing: number;
   rate: number;
   taxableValue: number;
   gstAmount: number;
@@ -129,6 +132,7 @@ export default function SaleReturnReportPage() {
       ) },
     { key: "caseQty", header: "Case", render: (r) => r.caseQty, className: "text-right" },
     { key: "pcsQty", header: "Pcs", render: (r) => r.pcsQty, className: "text-right" },
+    { key: "totalPieces", header: "Total Pcs", render: (r) => r.totalPieces, className: "text-right" },
     { key: "netValue", header: "Net Value", render: (r) => money(r.netValue), className: "text-right font-semibold" },
   ];
 
@@ -168,11 +172,18 @@ export default function SaleReturnReportPage() {
         </div>
         <Button
           variant="outline"
-          
+
           onClick={() => reportService.exportReport("sale-returns", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId, condition })}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => reportService.exportReport("sale-returns", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId, condition }, "pdf")}
+          leftIcon={<FileText size={14} />}
+        >
+          PDF
         </Button>
       </div>
 

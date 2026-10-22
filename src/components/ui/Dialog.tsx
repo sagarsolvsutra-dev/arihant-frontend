@@ -46,7 +46,7 @@ export const Dialog: React.FC<DialogProps> = ({
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/45 backdrop-blur-xs transition-opacity duration-300 animate-fadeIn"
+        className="fixed inset-0 bg-brand-950/50 backdrop-blur-xs transition-opacity duration-300 animate-fadeIn"
         onClick={onClose}
       />
 

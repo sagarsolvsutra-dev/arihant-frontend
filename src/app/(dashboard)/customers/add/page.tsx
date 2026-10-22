@@ -53,6 +53,18 @@ export default function AddCustomerPage() {
   const [city, setCity] = useState("");
   const [pincode, setPincode] = useState("");
   const [stateName, setStateName] = useState("");
+  // Ship To (delivery) address. Blank means "ships to the same place it bills
+  // to" — the printed invoice then shows ONE address block instead of separate
+  // Bill To / Ship To blocks (the backend normalises the comparison, so the
+  // text doesn't have to match character-for-character). `shipSameAsBilling`
+  // is UI-only state and is never sent: ticked, the save sends all four
+  // shipping fields as "", which genuinely CLEARS them server-side since the
+  // controller applies each field on `!== undefined` (CLAUDE.md quirk #53).
+  const [shipSameAsBilling, setShipSameAsBilling] = useState(true);
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [shippingCity, setShippingCity] = useState("");
+  const [shippingPincode, setShippingPincode] = useState("");
+  const [shippingState, setShippingState] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [mobile, setMobile] = useState("");
   const [phone, setPhone] = useState("");
@@ -194,6 +206,14 @@ export default function AddCustomerPage() {
         city: city.trim(),
         pincode: pincode.trim(),
         state: stateName.trim(),
+        // All four shipping keys go on EVERY save. "Same as above" sends them
+        // as "" — blank is what tells the invoice to print a single address
+        // block, and an empty string is what actually clears a previously-set
+        // value (omitting the key would mean "leave unchanged" instead).
+        shippingAddress: shipSameAsBilling ? "" : shippingAddress.trim(),
+        shippingCity: shipSameAsBilling ? "" : shippingCity.trim(),
+        shippingPincode: shipSameAsBilling ? "" : shippingPincode.trim(),
+        shippingState: shipSameAsBilling ? "" : shippingState.trim(),
         contactPerson: contactPerson.trim(),
         mobile: mobile.trim(),
         phone: phone.trim(),
@@ -314,6 +334,78 @@ export default function AddCustomerPage() {
                   />
                 </div>
               </FieldRow>
+
+              {/* ── Ship To (delivery) address ──────────────────────────────
+                  Ticked = ships to the billing address above, which is the
+                  normal case and keeps the printed invoice to one address
+                  block. Only the untick path collects a separate address. */}
+              <FieldRow label="Ship To">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    name="shipSameAsBilling"
+                    autoComplete="off"
+                    className="w-4 h-4 border-line rounded cursor-pointer accent-brand-600"
+                    checked={shipSameAsBilling}
+                    onChange={e => setShipSameAsBilling(e.target.checked)}
+                  />
+                  <span className="text-sm font-medium text-ink">Same as above</span>
+                </label>
+              </FieldRow>
+
+              {!shipSameAsBilling && (
+                <>
+                  <FieldRow label="Ship To Address">
+                    <div className="max-w-xl w-full">
+                      <Input
+                        name="shippingAddress"
+                        autoComplete="off"
+                        value={shippingAddress}
+                        onChange={e => setShippingAddress(e.target.value)}
+                        className="!h-9"
+                      />
+                    </div>
+                  </FieldRow>
+                  <FieldRow label="Ship To City / Town">
+                    <div className="w-64">
+                      <Input
+                        name="shippingCity"
+                        autoComplete="off"
+                        value={shippingCity}
+                        onChange={e => setShippingCity(e.target.value)}
+                        className="!h-9"
+                      />
+                    </div>
+                    <span className="text-sm font-medium text-gray-700 px-3 border-l border-gray-300 ml-2">Pin</span>
+                    <div className="w-32">
+                      <Input
+                        name="shippingPincode"
+                        autoComplete="off"
+                        value={shippingPincode}
+                        onChange={e => setShippingPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        maxLength={6}
+                        className="!h-9"
+                      />
+                    </div>
+                  </FieldRow>
+                  <FieldRow label="Ship To State">
+                    <div className="max-w-xl w-full">
+                      <Select
+                        options={INDIAN_STATE_OPTIONS}
+                        value={shippingState}
+                        onChange={setShippingState}
+                        placeholder="Select State..."
+                        className="!h-9"
+                      />
+                    </div>
+                  </FieldRow>
+                </>
+              )}
+
+              <div className="px-4 py-2 text-xs text-ink-muted border-b border-gray-100">
+                Leave ticked if goods ship to the billing address. Untick only when the delivery address is different — the invoice then prints Bill To and Ship To separately.
+              </div>
+
               <FieldRow label="Contact Person">
                 <div className="max-w-xl w-full">
                   <Input value={contactPerson} onChange={e => setContactPerson(e.target.value)} className="!h-9" />

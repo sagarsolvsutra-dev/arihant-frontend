@@ -69,7 +69,7 @@ export default function ReportsHubPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-lg font-bold text-gray-900">Reports (રિપોર્ટ)</h1>
+        <h1 className="text-lg font-bold text-gray-900">Reports</h1>
         <p className="text-xs text-gray-500 mt-0.5">
           All reports are computed on the backend from live data, with date range and other filters.
         </p>
@@ -84,7 +84,7 @@ export default function ReportsHubPage() {
               onClick={() => router.push(r.href)}
               className="card p-4 text-left flex items-start gap-3 hover:border-gray-400 hover:shadow-md transition-all"
             >
-              <div className="shrink-0 h-10 w-10 rounded-lg bg-gray-900 text-white flex items-center justify-center">
+              <div className="shrink-0 icon-chip icon-chip-brand h-10 w-10 flex items-center justify-center">
                 <Icon size={18} />
               </div>
               <div className="min-w-0">

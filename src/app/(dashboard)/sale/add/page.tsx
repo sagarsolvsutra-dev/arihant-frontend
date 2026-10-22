@@ -652,6 +652,7 @@ export default function AddSalePage() {
     { key: "mrp", header: "MRP Rs", align: "right" as const, accessor: (l: Line) => l.mrp.toFixed(2) },
     { key: "case", header: "Case", align: "right" as const, accessor: (l: Line) => l.caseQty },
     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (l: Line) => l.pcsQty },
+    { key: "totalPieces", header: "Total Pcs", align: "right" as const, accessor: (l: Line) => l.totalPieces },
     { key: "fq", header: "FQ", align: "right" as const, accessor: (l: Line) => l.freeQty },
     { key: "rate", header: "Rate Rs", align: "right" as const, accessor: (l: Line) => l.afterGstRate.toFixed(2) },
     { key: "amount", header: "Amount Rs", align: "right" as const, accessor: (l: Line) => l.netValue.toFixed(2) },
@@ -672,7 +673,7 @@ export default function AddSalePage() {
   ];
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Sale - Add"
         onSave={handleSave}

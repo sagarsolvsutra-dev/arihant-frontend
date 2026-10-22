@@ -252,7 +252,7 @@ setRecords([]);
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-lg font-bold text-gray-900">
-            Item Names (આઇટમ નેમ્સ લિસ્ટ)
+            Item Names
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             Manage product names and their groups.
@@ -361,7 +361,7 @@ setRecords([]);
               className="rounded border-gray-300 text-black focus:ring-black h-4 w-4 cursor-pointer"
             />
             <label htmlFor="isActive" className="text-xs font-semibold text-gray-700 cursor-pointer select-none">
-              Active (એક્ટિવ છે)
+              Active
             </label>
           </div>
         </form>

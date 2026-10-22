@@ -18,7 +18,7 @@ import { bankAccountService } from "@/services/bankAccountService";
 import { narrationService } from "@/services/narrationService";
 import { toast } from "@/lib/toast";
 import { usesBankAccount } from "@/lib/paymentModes";
-import { Plus, X, Pencil, Package, Boxes, Search } from "lucide-react";
+import { Plus, X, Pencil, Package, Boxes, Search, Printer } from "lucide-react";
 
 interface MrpEntry {
   mrp?: number;
@@ -615,6 +615,19 @@ export default function EditPurchaseReturnPage() {
   // as a clearly-labeled Excess Refund instead.
   const pendingAmountValue = totals.netAmount - (parseFloat(refundAmount) || 0);
 
+  // Downloads the server-rendered GST debit memo for this purchase return.
+  // Prints whatever is SAVED on the server, not any unsaved edits in this form.
+  const handlePrintInvoice = async () => {
+    try {
+      await purchaseReturnService.downloadInvoice(
+        purchaseReturnId,
+        `Debit_Memo_${returnNo || purchaseReturnId}.pdf`
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
+    }
+  };
+
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!companyId) return;
@@ -733,6 +746,7 @@ export default function EditPurchaseReturnPage() {
     { key: "mrp", header: "MRP Rs", align: "right" as const, accessor: (l: Line) => l.mrp.toFixed(2) },
     { key: "case", header: "Case", align: "right" as const, accessor: (l: Line) => l.caseQty },
     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (l: Line) => l.pcsQty },
+    { key: "totalPieces", header: "Total Pcs", align: "right" as const, accessor: (l: Line) => l.totalPieces },
     {
       key: "condition",
       header: "Condition",
@@ -761,13 +775,20 @@ export default function EditPurchaseReturnPage() {
   ];
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Purchase Return - Edit"
         onSave={handleSave}
         isSaving={saving}
         onCancel={() => router.push("/purchase-return")}
         onClose={() => router.push("/purchase-return")}
+        extraActions={
+          // Explicit type="button" — a bare <button> inside a <form> defaults
+          // to submit, which has already caused a real accidental-save bug here.
+          <Button type="button" variant="outline" size="sm" onClick={handlePrintInvoice} leftIcon={<Printer size={14} />}>
+            Print Invoice
+          </Button>
+        }
       />
 
       <div className="p-3 flex flex-col xl:flex-row gap-4 text-sm">

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
+import { EditButton, DeleteButton, PrintButton } from "@/components/ui/ActionButtons";
 import { Plus, FileSpreadsheet, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -13,12 +13,10 @@ import { useCompany } from "@/context/CompanyContext";
 import { saleService } from "@/services/saleService";
 import { godownService } from "@/services/godownService";
 import { itemService } from "@/services/itemService";
-import { customerService } from "@/services/customerService";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
 import { canAction } from "@/lib/permissions";
-import { exportInvoiceToPDF } from "@/lib/pdf";
 
 interface SaleRecord {
   _id: string;
@@ -124,16 +122,14 @@ export default function SaleListPage() {
     setPage(1);
   };
 
+  // Streams the server-rendered GST tax invoice for this one sale. The backend
+  // renders it (company letterhead, GST breakdown, totals) — this used to be an
+  // approximation built client-side with jsPDF.
   const handleDownloadInvoice = async (record: SaleRecord) => {
-    if (!activeCompany) return;
     try {
-      const fullRecord = await saleService.getSaleById(record._id);
-      const customer = typeof fullRecord.customerId === "string" 
-        ? await customerService.getCustomerById(fullRecord.customerId) 
-        : fullRecord.customerId;
-      exportInvoiceToPDF(fullRecord, "Sale", activeCompany, customer);
-    } catch (error) {
-      toast.error("Failed to generate PDF");
+      await saleService.downloadInvoice(record._id, `Invoice_${record.invoiceNo}.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
     }
   };
 
@@ -204,9 +200,7 @@ export default function SaleListPage() {
       header: "Actions",
       accessor: (r: SaleRecord) => (
         <div className="flex gap-2 items-center">
-          <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(r)} title="Download PDF" className="p-1 h-auto text-gray-500 hover:text-gray-900">
-            <FileDown size={15} />
-          </Button>
+          {canAction("sale", "view") && <PrintButton onClick={() => handleDownloadInvoice(r)} />}
           {canAction("sale", "edit") && <EditButton onClick={() => router.push(`/sale/edit/${r._id}`)} />}
           {canAction("sale", "delete") && <DeleteButton onClick={() => { setDeletingRecord(r); setIsDeleteOpen(true); }} />}
         </div>
@@ -226,7 +220,7 @@ export default function SaleListPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">Sell (વેચાણ)</h1>
+          <h1 className="text-lg font-bold text-gray-900">Sell</h1>
           <p className="text-xs text-gray-500 mt-0.5">Manage sale invoices</p>
         </div>
         {canAction("sale", "create") && (

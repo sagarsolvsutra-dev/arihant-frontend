@@ -73,9 +73,18 @@ export const reportService = {
   // plain window.open() navigation — window.open() is what used to make the
   // whole page appear to refresh (a blocked/hijacked popup can fall back to
   // navigating the current tab). See lib/download.ts.
-  exportReport: async (resource: string, f: ReportFilters) => {
+  //
+  // `format` is optional and defaults to "excel" so every pre-existing
+  // two-argument caller keeps working unchanged. `format=pdf` is only ever
+  // appended when PDF is explicitly asked for — omitting the param is what
+  // the backend reads as "give me the .xlsx", exactly as before.
+  exportReport: async (resource: string, f: ReportFilters, format: "excel" | "pdf" = "excel") => {
     try {
-      await downloadFile(`${API_ENDPOINTS.REPORTS}/${resource}/export?${qs(f as any)}`, `${resource}.xlsx`);
+      const query = qs({ ...(f as any), ...(format === "pdf" ? { format: "pdf" } : {}) });
+      await downloadFile(
+        `${API_ENDPOINTS.REPORTS}/${resource}/export?${query}`,
+        `${resource}.${format === "pdf" ? "pdf" : "xlsx"}`
+      );
     } catch (err: any) {
       toast.error(err.message || "Failed to export");
     }

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
@@ -24,6 +24,9 @@ interface PurchaseReportLine {
   godownId: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
+  freeQty: number;
+  packing: number;
   rate: number;
   amount: number;
   taxableValue: number;
@@ -104,6 +107,7 @@ export default function PurchaseReportPage() {
     { key: "godown", header: "Godown", render: (r) => godownName(r.godownId) },
     { key: "caseQty", header: "Case", render: (r) => r.caseQty, className: "text-right" },
     { key: "pcsQty", header: "Pcs", render: (r) => r.pcsQty, className: "text-right" },
+    { key: "totalPieces", header: "Total Pcs", render: (r) => r.totalPieces, className: "text-right" },
     { key: "rate", header: "Rate", render: (r) => money(r.rate), className: "text-right" },
     { key: "taxableValue", header: "Taxable", render: (r) => money(r.taxableValue), className: "text-right" },
     { key: "gstAmount", header: "GST", render: (r) => money(r.gstAmount), className: "text-right" },
@@ -140,11 +144,18 @@ export default function PurchaseReportPage() {
         </div>
         <Button
           variant="outline"
-          
+
           onClick={() => reportService.exportReport("purchases", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId })}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => reportService.exportReport("purchases", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId }, "pdf")}
+          leftIcon={<FileText size={14} />}
+        >
+          PDF
         </Button>
       </div>
 

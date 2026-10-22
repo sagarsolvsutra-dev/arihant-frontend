@@ -52,7 +52,7 @@ export const Alert: React.FC<AlertProps> = ({
       {onClose && (
         <button
           onClick={onClose}
-          className="p-0.5 hover:bg-black/5 rounded transition-colors"
+          className="p-0.5 hover:bg-ink/5 rounded transition-colors"
           aria-label="Close"
         >
           <X size={14} />

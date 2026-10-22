@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/date";
 import { DeleteButton, EditButton } from "@/components/ui/ActionButtons";
 import { useRouter } from "next/navigation";
 import { canAction } from "@/lib/permissions";
+import { FileText } from "lucide-react";
 
 export default function ExpensesListPage() {
   const { activeCompany } = useCompany();
@@ -78,6 +79,14 @@ export default function ExpensesListPage() {
 
   if (!companyId) return <div className="p-4 text-gray-500">Please select a company</div>;
 
+  const handleExportPdf = async () => {
+    try {
+      await expenseService.exportStatement({ search: searchQuery, dateFrom, dateTo });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download PDF");
+    }
+  };
+
   const columns = [
     { key: "expenseDate", header: "Date", accessor: (r: any) => formatDate(r.expenseDate) },
     { key: "title", header: "Title", accessor: (r: any) => r.title },
@@ -129,11 +138,19 @@ export default function ExpensesListPage() {
           <h1 className="text-lg font-bold text-gray-900">Expenses</h1>
           <p className="text-xs text-gray-500 mt-0.5">Manage daily company expenses</p>
         </div>
-        {canAction("payments", "create") && (
-          <Button onClick={() => router.push("/expenses/add")} size="sm" leftIcon={<Plus size={14} />} className="btn-primary !px-3 !py-1.5">
-            Add Expense
+        <div className="flex items-center gap-2">
+          {/* Tally-format PDF of the expense register, honouring whatever
+              search/date filters are currently applied — same server-side
+              renderer as every other ledger PDF in the app. */}
+          <Button variant="outline" size="sm" leftIcon={<FileText size={14} />} onClick={handleExportPdf} title="Download PDF">
+            PDF
           </Button>
-        )}
+          {canAction("payments", "create") && (
+            <Button onClick={() => router.push("/expenses/add")} size="sm" leftIcon={<Plus size={14} />} className="btn-primary !px-3 !py-1.5">
+              Add Expense
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">

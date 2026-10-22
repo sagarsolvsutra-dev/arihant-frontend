@@ -1,8 +1,23 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, FileText, FileSpreadsheet, RefreshCw } from "lucide-react";
+import {
+  Plus,
+  FileText,
+  FileSpreadsheet,
+  RefreshCw,
+  Warehouse,
+  CheckCircle2,
+  Layers,
+  AlertTriangle,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatTiles } from "@/components/ui/StatTiles";
+import { ViewToggle, useViewMode } from "@/components/ui/ViewToggle";
+import { AvatarLetter } from "@/components/ui/Toggle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -52,6 +67,7 @@ export default function GodownsPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<GodownRecord | null>(null);
   const [saving, setSaving] = useState(false);
+  const [viewMode, changeViewMode] = useViewMode("godownsViewMode");
 
   // Export report controls — separate from `records` (which is paginated to 10
   // per page) so every godown is selectable regardless of which page it's on.
@@ -189,17 +205,73 @@ export default function GodownsPage() {
     }
   };
 
+  // Group name for a record — shared by the table cell, the cards' chip and
+  // the stat strip so the three can never disagree.
+  const groupName = (r: GodownRecord) =>
+    (typeof r.godownGroupId === "object" ? r.godownGroupId?.name : "") || "";
+
+  // Computed from `allGodowns` (the unpaginated list the Export panel already
+  // keeps in sync) rather than the current page, so these are genuine
+  // company-wide figures instead of "what's on this page".
+  const statTiles = (() => {
+    const total = allGodowns.length;
+    const active = allGodowns.filter((g) => g.isActive).length;
+    const groupCount = new Set(allGodowns.map((g) => groupName(g)).filter(Boolean)).size;
+    const ungrouped = allGodowns.filter((g) => !groupName(g)).length;
+    return [
+      {
+        label: "Total godowns",
+        value: total,
+        icon: <Warehouse className="h-[18px] w-[18px]" />,
+        role: "brand" as const,
+      },
+      {
+        label: "Active",
+        value: active,
+        icon: <CheckCircle2 className="h-[18px] w-[18px]" />,
+        role: "success" as const,
+      },
+      {
+        label: "Groups used",
+        value: groupCount,
+        icon: <Layers className="h-[18px] w-[18px]" />,
+        role: "info" as const,
+      },
+      {
+        label: "Ungrouped",
+        value: ungrouped,
+        icon: <AlertTriangle className="h-[18px] w-[18px]" />,
+        // Only reads as a problem when there actually is one.
+        role: (ungrouped > 0 ? "warning" : "info") as "warning" | "info",
+        hint: ungrouped > 0 ? "No godown group set" : undefined,
+      },
+    ];
+  })();
+
   const columns = [
-    { key: "name", header: "Godown Name", accessor: (r: GodownRecord) => r.name },
-    { key: "group", header: "Group", accessor: (r: GodownRecord) => (typeof r.godownGroupId === "object" ? r.godownGroupId?.name : "") || "-" },
+    {
+      key: "name",
+      sortable: true,
+      sortValue: (r: GodownRecord) => r.name,
+      header: "Godown Name",
+      primary: true,
+      render: (r: GodownRecord) => (
+        <div className="flex items-center gap-2.5">
+          <AvatarLetter name={r.name} />
+          <div className="min-w-0">
+            <div className="font-semibold text-ink truncate">{r.name}</div>
+            <div className="text-[11px] text-ink-muted truncate">{groupName(r) || "Ungrouped"}</div>
+          </div>
+        </div>
+      ),
+    },
+    { key: "group", header: "Group", sortable: true, sortValue: (r: GodownRecord) => groupName(r), accessor: (r: GodownRecord) => groupName(r) || "-" },
     {
       key: "status",
       header: "Status",
+      align: "center" as const,
       accessor: (r: GodownRecord) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs font-medium ${r.isActive ? "bg-gray-100 text-gray-900" : "bg-gray-50 text-gray-500"
-            }`}
-        >
+        <span className={`badge-soft ${r.isActive ? "badge-soft-success" : "badge-soft-neutral"}`}>
           {r.isActive ? "Active" : "Inactive"}
         </span>
       ),
@@ -207,6 +279,7 @@ export default function GodownsPage() {
     {
       key: "actions",
       header: "Actions",
+      align: "center" as const,
       accessor: (r: GodownRecord) => (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
           {canAction("godowns", "edit") && <EditButton onClick={() => openEdit(r)} />}
@@ -219,30 +292,37 @@ export default function GodownsPage() {
   if (!companyId) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-500">Please select a company first.</p>
+        <p className="text-ink-muted">Please select a company first.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-gray-900">Godowns (ગોડાઉન)</h1>
-          <p className="text-xs text-gray-500 mt-0.5">Manage godowns/warehouses</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={loadRecords} className="px-2.5 hover:bg-gray-50" title="Refresh">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          {canAction("godowns", "create") && (
-            <Button onClick={openAdd} size="sm" leftIcon={<Plus size={14} />} className="btn-primary !px-3 !py-1.5">
-              Add Godown
+    <div className="space-y-5">
+      <PageHeader
+        breadcrumbs={[{ label: "Masters" }, { label: "Inventory" }]}
+        title="Godowns"
+        subtitle="Manage godowns/warehouses"
+        actions={
+          <>
+            <ViewToggle mode={viewMode} onChange={changeViewMode} />
+            <Button variant="outline" size="sm" onClick={loadRecords} className="px-2.5" title="Refresh">
+              <RefreshCw className="h-4 w-4" />
             </Button>
-          )}
-        </div>
-      </div>
+            {canAction("godowns", "create") && (
+              <Button onClick={openAdd} size="sm" leftIcon={<Plus size={14} />}>
+                Add Godown
+              </Button>
+            )}
+          </>
+        }
+      />
 
+      <StatTiles tiles={statTiles} isLoading={loading} />
+
+      {/* Search + Export Report panel — kept exactly as it was: Search on the
+          left, then the Godown/Type selects and the PDF/Excel buttons pushed
+          to the right edge of the same row. */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-4 lg:gap-6">
           <div className="lg:w-72">
             <label className="block text-xs font-medium text-gray-500 mb-1 lg:hidden">Search</label>
@@ -301,20 +381,150 @@ export default function GodownsPage() {
           </div>
       </div>
 
-      <div className="card">
-        <Table
-          columns={columns}
-          data={records}
-          isLoading={loading}
-          emptyMessage="No godowns found"
-          onRowClick={(r) => router.push(`/godowns/stock/${r._id}`)}
-          pagination={{
-            currentPage: page,
-            totalPages,
-            onPageChange: setPage,
-          }}
-        />
-      </div>
+      {viewMode === "list" ? (
+        <div className="card">
+          <Table
+            columns={columns}
+            data={records}
+            isLoading={loading}
+            emptyMessage="No godowns found"
+            onRowClick={(r) => router.push(`/godowns/stock/${r._id}`)}
+            pagination={{
+              currentPage: page,
+              totalPages,
+              onPageChange: setPage,
+            }}
+          />
+        </div>
+      ) : (
+        <>
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={`sk-${i}`} className="product-card animate-pulse">
+                  <div className="h-[90px] bg-brand-50" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-4 w-2/3 rounded bg-line" />
+                    <div className="h-3 w-1/2 rounded bg-line" />
+                    <div className="h-3 w-full rounded bg-line" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : records.length === 0 ? (
+            <div className="card px-4 py-16 text-center text-ink-faint text-sm">No godowns found</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              {records.map((r) => (
+                <div
+                  key={r._id}
+                  className="product-card cursor-pointer"
+                  onClick={() => router.push(`/godowns/stock/${r._id}`)}
+                >
+                  <div className="flex items-center justify-between px-4 pt-4 pb-3">
+                    <span className="badge-soft badge-soft-brand">{groupName(r) || "Ungrouped"}</span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                        r.isActive ? "text-success-700" : "text-ink-faint"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${r.isActive ? "bg-success-600" : "bg-neutral-300"}`}
+                      />
+                      {r.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+
+                  <div className="product-card-media mx-4 h-[90px] rounded-lg">
+                    <Warehouse className="h-7 w-7" strokeWidth={1.5} />
+                  </div>
+
+                  <div className="p-4 flex flex-col flex-1">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AvatarLetter name={r.name} />
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-ink leading-snug truncate">{r.name}</h3>
+                        <p className="text-[11px] text-ink-muted truncate">
+                          {groupName(r) ? `Group · ${groupName(r)}` : "No group assigned"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 mt-3 border-t border-line">
+                      <span className="text-[11px] text-ink-muted">View stock</span>
+                      <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        {canAction("godowns", "edit") && (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(r)}
+                            title="Edit"
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-md bg-brand-50 text-brand-700 hover:bg-brand-100 transition-colors"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canAction("godowns", "delete") && (
+                          <button
+                            type="button"
+                            onClick={() => { setDeletingRecord(r); setIsDeleteOpen(true); }}
+                            title="Delete"
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-md bg-danger-600/10 text-danger-600 hover:bg-danger-600/20 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Deliberately NOT a <Table> rendered with empty data just to borrow
+              its pagination bar — Table auto-steps the page back when it gets
+              an empty dataset, which would fight this grid's paging. Small
+              standalone control instead (same as items/page.tsx). */}
+          {totalPages > 1 && (
+            <div className="card flex items-center justify-center gap-1.5 p-4 text-sm font-medium">
+              <button
+                type="button"
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page === 1}
+                className="px-3 py-1.5 border border-line rounded text-ink-muted disabled:opacity-40 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 transition-colors"
+              >
+                ‹ Back
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((p) => Math.abs(p - page) <= 2 || p === 1 || p === totalPages)
+                .map((p, idx, arr) => (
+                  <React.Fragment key={p}>
+                    {idx > 0 && p - arr[idx - 1] > 1 && <span className="px-1 text-ink-faint">…</span>}
+                    <button
+                      type="button"
+                      onClick={() => setPage(p)}
+                      className={`px-3 py-1.5 border rounded transition-colors ${
+                        p === page
+                          ? "bg-gradient-to-br from-brand-600 to-brand-700 text-ink-invert border-brand-700 shadow-sm"
+                          : "border-line hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-ink-muted"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  </React.Fragment>
+                ))}
+              <button
+                type="button"
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                disabled={page === totalPages}
+                className="px-3 py-1.5 border border-line rounded text-ink-muted disabled:opacity-40 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 transition-colors"
+              >
+                Next ›
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
       <Dialog
         isOpen={formOpen}

@@ -172,36 +172,36 @@ export default function DashboardPage() {
       {/* Stats Cards */}
       {isSuperAdmin ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="stat-card">
+          <div className="stat-card stat-card-brand">
             <div className="flex items-center justify-between">
               <p className="stat-label">Total Companies</p>
-              <Building2 className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-brand !h-9 !w-9"><Building2 className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : superAdminData?.kpis.totalCompanies ?? 0}</p>
             <p className="text-xs text-gray-500 mt-2">
               {isLoading ? " " : `${superAdminData?.kpis.activeCompanies ?? 0} active`}
             </p>
           </div>
-          <div className="stat-card">
+          <div className="stat-card stat-card-accent">
             <div className="flex items-center justify-between">
               <p className="stat-label">Company Admins</p>
-              <UserCog className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-accent !h-9 !w-9"><UserCog className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : superAdminData?.kpis.totalCompanyAdmins ?? 0}</p>
             <p className="text-xs text-gray-500 mt-2">Across all companies</p>
           </div>
-          <div className="stat-card">
+          <div className="stat-card stat-card-info">
             <div className="flex items-center justify-between">
               <p className="stat-label">Staff Accounts</p>
-              <Users className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-info !h-9 !w-9"><Users className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : superAdminData?.kpis.totalStaff ?? 0}</p>
             <p className="text-xs text-gray-500 mt-2">Across all companies</p>
           </div>
-          <div className="stat-card">
+          <div className="stat-card stat-card-warning">
             <div className="flex items-center justify-between">
               <p className="stat-label">Inactive Companies</p>
-              <AlertTriangle className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-warning !h-9 !w-9"><AlertTriangle className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">
               {isLoading
@@ -226,10 +226,10 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="stat-card">
+            <div className="stat-card stat-card-success">
               <div className="flex items-center justify-between">
                 <p className="stat-label">Sales</p>
-                <TrendingUp className="h-5 w-5 text-gray-400" />
+                <span className="icon-chip icon-chip-success !h-9 !w-9"><TrendingUp className="h-[18px] w-[18px]" /></span>
               </div>
               <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.filteredSalesAmount ?? 0)}</p>
               <p className="text-xs text-gray-500 mt-2">
@@ -237,10 +237,10 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="stat-card">
+            <div className="stat-card stat-card-brand">
               <div className="flex items-center justify-between">
                 <p className="stat-label">Purchases</p>
-                <ShoppingBag className="h-5 w-5 text-gray-400" />
+                <span className="icon-chip icon-chip-brand !h-9 !w-9"><ShoppingBag className="h-[18px] w-[18px]" /></span>
               </div>
               <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.filteredPurchasesAmount ?? 0)}</p>
               <p className="text-xs text-gray-500 mt-2">
@@ -248,10 +248,10 @@ export default function DashboardPage() {
               </p>
             </div>
 
-          <div className="stat-card">
+          <div className="stat-card stat-card-accent">
             <div className="flex items-center justify-between">
               <p className="stat-label">Total Items</p>
-              <Package className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-accent !h-9 !w-9"><Package className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : companyData?.kpis.totalItems ?? 0}</p>
             <p className={`text-xs mt-2 ${!isLoading && (companyData?.kpis.lowStockItems ?? 0) > 0 ? "text-amber-600 font-semibold" : "text-gray-500"}`}>
@@ -259,28 +259,28 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="stat-card">
+          <div className="stat-card stat-card-info">
             <div className="flex items-center justify-between">
               <p className="stat-label">Total Customers</p>
-              <Users className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-info !h-9 !w-9"><Users className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : companyData?.kpis.totalCustomers ?? 0}</p>
             <p className="text-xs text-gray-500 mt-2">Active customers</p>
           </div>
 
-          <div className="stat-card">
+          <div className="stat-card stat-card-warning">
             <div className="flex items-center justify-between">
               <p className="stat-label">Receivable</p>
-              <Wallet className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-warning !h-9 !w-9"><Wallet className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.totalReceivable ?? 0)}</p>
             <p className="text-xs text-gray-500 mt-2">Pending from customers</p>
           </div>
 
-          <div className="stat-card">
+          <div className="stat-card stat-card-danger">
             <div className="flex items-center justify-between">
               <p className="stat-label">Payable</p>
-              <TrendingDown className="h-5 w-5 text-gray-400" />
+              <span className="icon-chip icon-chip-danger !h-9 !w-9"><TrendingDown className="h-[18px] w-[18px]" /></span>
             </div>
             <p className="stat-value">{isLoading ? "—" : formatCurrency(companyData?.kpis.totalPayable ?? 0)}</p>
             <p className="text-xs text-gray-500 mt-2">Pending to suppliers</p>

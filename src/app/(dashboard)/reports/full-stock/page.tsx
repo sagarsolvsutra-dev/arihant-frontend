@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
@@ -126,14 +126,18 @@ export default function FullStockReportPage() {
     }
   }
 
-  const handleExport = () => {
-    reportService.exportReport("full-stock", {
-      companyId: selectedCompanyId,
-      search,
-      dateFrom,
-      dateTo,
-      supplierId,
-    });
+  const handleExport = (format: "excel" | "pdf" = "excel") => {
+    reportService.exportReport(
+      "full-stock",
+      {
+        companyId: selectedCompanyId,
+        search,
+        dateFrom,
+        dateTo,
+        supplierId,
+      },
+      format
+    );
   };
 
   return (
@@ -169,8 +173,11 @@ export default function FullStockReportPage() {
         <div className="w-full sm:w-40">
           <DatePicker label="To" value={dateTo} onChange={setDateTo} placeholder="To" minDate={dateFrom || undefined} />
         </div>
-        <Button variant="outline"  onClick={handleExport} leftIcon={<FileSpreadsheet size={14} />}>
+        <Button variant="outline" onClick={() => handleExport("excel")} leftIcon={<FileSpreadsheet size={14} />}>
           Excel
+        </Button>
+        <Button variant="outline" onClick={() => handleExport("pdf")} leftIcon={<FileText size={14} />}>
+          PDF
         </Button>
       </div>
 
@@ -183,7 +190,7 @@ export default function FullStockReportPage() {
       <div className="card overflow-x-auto">
         <table className="min-w-[1400px] w-full text-xs">
           <thead>
-            <tr className="bg-gray-900 text-white">
+            <tr className="table-head">
               <th className="text-left px-3 py-2 font-semibold">Item Code</th>
               <th className="text-left px-3 py-2 font-semibold">HSN</th>
               <th className="text-left px-3 py-2 font-semibold">Item Name</th>
@@ -272,7 +279,7 @@ export default function FullStockReportPage() {
           </tbody>
           {!isLoading && grandTotal && (
             <tfoot>
-              <tr className="bg-gray-900 text-white">
+              <tr className="table-head">
                 <td colSpan={TOTAL_COLSPAN_BEFORE_QTY} className="px-3 py-2.5 font-bold">
                   GRAND TOTAL ({itemCount} items)
                 </td>

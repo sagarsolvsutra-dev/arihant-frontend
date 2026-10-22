@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Table, Column } from "@/components/ui/Table";
@@ -122,11 +122,18 @@ export default function CustomerReportPage() {
         </div>
         <Button
           variant="outline"
-          
+
           onClick={() => reportService.exportReport("customers", { companyId: selectedCompanyId, search, dateFrom, dateTo })}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => reportService.exportReport("customers", { companyId: selectedCompanyId, search, dateFrom, dateTo }, "pdf")}
+          leftIcon={<FileText size={14} />}
+        >
+          PDF
         </Button>
       </div>
 

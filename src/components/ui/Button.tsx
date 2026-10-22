@@ -3,7 +3,7 @@
 import React, { ButtonHTMLAttributes, forwardRef } from "react";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
+  variant?: "primary" | "secondary" | "outline" | "danger" | "ghost" | "accent" | "success";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
@@ -29,13 +29,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles =
       "inline-flex items-center justify-center font-medium rounded-lg cursor-pointer transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]";
 
-    // Variant styles
+    // Variant styles — all colours come from the design tokens in globals.css
+    // (brand / accent / success / danger / neutral ramps), never raw Tailwind
+    // palette colours, so a re-skin only touches that one file.
     const variants = {
-      primary: "bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500 shadow-sm",
-      secondary: "bg-gray-100 hover:bg-gray-200 text-gray-800 focus:ring-gray-300",
-      outline: "border border-gray-300 hover:bg-gray-50 text-gray-700 focus:ring-gray-400",
-      danger: "bg-red-600 hover:bg-red-700 text-white focus:ring-red-500 shadow-sm",
-      ghost: "hover:bg-gray-100 text-gray-600 focus:ring-gray-200",
+      primary:
+        "bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-ink-invert focus:ring-brand-500 shadow-sm hover:shadow-md",
+      secondary:
+        "bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 hover:border-brand-300 focus:ring-brand-300",
+      outline:
+        "border border-line-strong hover:border-brand-300 hover:bg-brand-50 text-ink-muted hover:text-brand-700 focus:ring-brand-300",
+      danger:
+        "bg-gradient-to-br from-danger-500 to-danger-600 hover:from-danger-600 hover:to-danger-700 text-ink-invert focus:ring-danger-400 shadow-sm hover:shadow-md",
+      ghost:
+        "hover:bg-brand-50 text-ink-muted hover:text-brand-700 focus:ring-brand-200",
+      accent:
+        "bg-gradient-to-br from-accent-500 to-accent-600 hover:from-accent-600 hover:to-accent-700 text-ink-invert focus:ring-accent-400 shadow-sm hover:shadow-md",
+      success:
+        "bg-gradient-to-br from-success-500 to-success-600 hover:from-success-600 hover:to-success-700 text-ink-invert focus:ring-success-400 shadow-sm hover:shadow-md",
     };
 
     // Size styles

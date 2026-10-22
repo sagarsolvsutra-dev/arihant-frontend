@@ -202,7 +202,7 @@ export default function StaffPage() {
           <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500 shrink-0">
             {index + 1}
           </div>
-          <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+          <div className="avatar-brand w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0">
             {s.name.charAt(0).toUpperCase()}
           </div>
           <div>
@@ -288,7 +288,7 @@ export default function StaffPage() {
           <div>
             <h1 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <UserCog className="h-5 w-5" />
-              સ્ટાફ (Staff)
+              Staff
             </h1>
             <p className="text-xs text-gray-500 mt-0.5">
               Create staff accounts for your company and control exactly what each one can view, create, edit, and delete.

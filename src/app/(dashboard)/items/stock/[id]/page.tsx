@@ -64,6 +64,7 @@ interface PurchaseLine {
   godownId?: string;
   caseQty?: number;
   pcsQty?: number;
+  totalPieces?: number;
   beforeGstRate?: number;
   netValue?: number;
 }
@@ -82,6 +83,7 @@ interface PurchaseRow {
   godownName: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
   rate: number;
   netValue: number;
 }
@@ -91,6 +93,7 @@ interface SaleLine {
   godownId?: string;
   caseQty?: number;
   pcsQty?: number;
+  totalPieces?: number;
   afterGstRate?: number;
   netValue?: number;
 }
@@ -111,6 +114,7 @@ interface SaleRow {
   godownName: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
   rate: number;
   netValue: number;
 }
@@ -211,6 +215,7 @@ export default function ItemStockPage() {
               godownName: godownNameMap.get(String(line.godownId)) || "-",
               caseQty: line.caseQty || 0,
               pcsQty: line.pcsQty || 0,
+              totalPieces: line.totalPieces || 0,
               rate: line.beforeGstRate || 0,
               netValue: line.netValue || 0,
             });
@@ -285,6 +290,7 @@ export default function ItemStockPage() {
               godownName: godownNameMap.get(String(line.godownId)) || "-",
               caseQty: line.caseQty || 0,
               pcsQty: line.pcsQty || 0,
+              totalPieces: line.totalPieces || 0,
               rate: line.afterGstRate || 0,
               netValue: line.netValue || 0,
             });
@@ -353,6 +359,15 @@ export default function ItemStockPage() {
     );
   }
 
+  // Every stock figure on this page prints its Carton + loose-Pcs split as
+  // well as the raw piece total — a distributor counts stock in cartons. This
+  // page is scoped to ONE item, so its own packing makes the split exact.
+  const pk = item.packing || 1;
+  const caseLoose = (totalPcs: number) => {
+    const t = Math.trunc(totalPcs / pk);
+    return `${t} Case ${+(totalPcs - t * pk).toFixed(1)} Pcs`;
+  };
+
   const godownTotalFreshPcs = rows.reduce((s, r) => s + r.freshTotalPcs, 0);
   // Each figure combines two things that would otherwise show as separate, confusing
   // tiles: stock still physically sitting in a godown marked Expired/Damaged (from a
@@ -399,26 +414,32 @@ export default function ItemStockPage() {
           <div>
             <div className="text-xs text-gray-500">Company-wide Total (Fresh)</div>
             <div className="text-lg font-bold text-gray-900">{(item.openingStockFreshPcs ?? 0).toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose((item.openingStockFreshPcs ?? 0))}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500">Company-wide Total (Expired)</div>
             <div className="text-lg font-bold text-amber-700">{(item.openingStockExpiredPcs ?? 0).toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose((item.openingStockExpiredPcs ?? 0))}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500">Company-wide Total (Damaged)</div>
             <div className="text-lg font-bold text-red-700">{(item.openingStockDamagedPcs ?? 0).toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose((item.openingStockDamagedPcs ?? 0))}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500">Sum Across Godowns (Fresh)</div>
             <div className="text-lg font-bold text-green-700">{godownTotalFreshPcs.toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose(godownTotalFreshPcs)}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500">Sum Across Godowns (Expired)</div>
             <div className="text-lg font-bold text-amber-700">{godownTotalExpiredPcs.toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose(godownTotalExpiredPcs)}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500">Sum Across Godowns (Damaged)</div>
             <div className="text-lg font-bold text-red-700">{godownTotalDamagedPcs.toFixed(1)} pcs</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">{caseLoose(godownTotalDamagedPcs)}</div>
           </div>
         </div>
         {godownTotalFreshPcs !== (item.openingStockFreshPcs ?? 0) && (
@@ -436,10 +457,13 @@ export default function ItemStockPage() {
             { key: "godown", header: "Godown", accessor: (r: GodownRow) => r.godownName },
             { key: "freshCase", header: "Fresh Case", align: "right" as const, accessor: (r: GodownRow) => r.freshCase },
             { key: "freshPcs", header: "Fresh Pcs", align: "right" as const, accessor: (r: GodownRow) => r.freshPcs },
+            { key: "freshTotal", header: "Fresh Total", align: "right" as const, accessor: (r: GodownRow) => r.freshTotalPcs },
             { key: "expiredCase", header: "Expired Case", align: "right" as const, accessor: (r: GodownRow) => r.expiredCase },
             { key: "expiredPcs", header: "Expired Pcs", align: "right" as const, accessor: (r: GodownRow) => r.expiredPcs },
+            { key: "expiredTotal", header: "Expired Total", align: "right" as const, accessor: (r: GodownRow) => r.expiredTotalPcs },
             { key: "damagedCase", header: "Damaged Case", align: "right" as const, accessor: (r: GodownRow) => r.damagedCase },
             { key: "damagedPcs", header: "Damaged Pcs", align: "right" as const, accessor: (r: GodownRow) => r.damagedPcs },
+            { key: "damagedTotal", header: "Damaged Total", align: "right" as const, accessor: (r: GodownRow) => r.damagedTotalPcs },
           ]}
           data={rows}
           emptyMessage="No purchase/sale has moved stock for this item into any godown yet."
@@ -475,6 +499,7 @@ export default function ItemStockPage() {
                     { key: "godown", header: "Godown", accessor: (r: PurchaseRow) => r.godownName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: PurchaseRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: PurchaseRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: PurchaseRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: PurchaseRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: PurchaseRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}
@@ -510,6 +535,7 @@ export default function ItemStockPage() {
                     { key: "godown", header: "Godown", accessor: (r: SaleRow) => r.godownName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: SaleRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: SaleRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: SaleRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: SaleRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: SaleRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}
@@ -545,6 +571,7 @@ export default function ItemStockPage() {
                     { key: "godown", header: "Godown", accessor: (r: ReturnRow) => r.godownName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: ReturnRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.totalPieces },
                     {
                       key: "condition",
                       header: "Condition",
@@ -589,6 +616,7 @@ export default function ItemStockPage() {
                     { key: "godown", header: "Godown", accessor: (r: ReturnRow) => r.godownName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: ReturnRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ReturnRow) => r.totalPieces },
                     {
                       key: "condition",
                       header: "Condition",

@@ -229,7 +229,7 @@ export default function PaymentsPage() {
     : suppliers.map(s => ({ value: s._id, label: s.name }));
 
   return (
-    <div className="bg-[#f0f0f0] min-h-screen font-sans pb-10">
+    <div className="page-bg min-h-screen font-sans pb-10">
       <FormToolbar
         title="Payment Receiver"
         onSave={handleSave}
@@ -398,13 +398,13 @@ export default function PaymentsPage() {
                 <h4 className="text-xs font-semibold text-gray-500 uppercase">How To Apply</h4>
                 <div className="flex bg-gray-100 rounded-md p-1">
                   <button
-                    className={`px-3 py-1 text-xs font-medium rounded ${allocationMode === "Auto" ? "bg-black text-white shadow-sm" : "text-gray-600 hover:text-black"}`}
+                    className={`px-3 py-1 text-xs font-medium rounded ${allocationMode === "Auto" ? "bg-brand-600 text-ink-invert shadow-sm" : "text-ink-muted hover:text-brand-700"}`}
                     onClick={() => setAllocationMode("Auto")}
                   >
                     Auto
                   </button>
                   <button
-                    className={`px-3 py-1 text-xs font-medium rounded ${allocationMode === "Manual" ? "bg-black text-white shadow-sm" : "text-gray-600 hover:text-black"}`}
+                    className={`px-3 py-1 text-xs font-medium rounded ${allocationMode === "Manual" ? "bg-brand-600 text-ink-invert shadow-sm" : "text-ink-muted hover:text-brand-700"}`}
                     onClick={() => setAllocationMode("Manual")}
                   >
                     Manual

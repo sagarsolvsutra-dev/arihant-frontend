@@ -201,7 +201,7 @@ export default function GodownGroupsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-lg font-bold text-gray-900">
-            Godown Groups (ગોડાઉન ગ્રુપ્સ લિસ્ટ)
+            Godown Groups
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             Group godowns/warehouses for stock management and reporting.

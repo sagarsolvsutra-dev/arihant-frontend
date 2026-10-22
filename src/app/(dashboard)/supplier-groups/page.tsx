@@ -205,7 +205,7 @@ setGroups([]);
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-lg font-bold text-gray-900">
-            Supplier Groups (સપ્લાયર ગ્રુપ્સ લિસ્ટ)
+            Supplier Groups
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             Group suppliers for procurement management and reporting.

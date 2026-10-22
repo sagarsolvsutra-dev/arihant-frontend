@@ -12,6 +12,10 @@ interface FormToolbarProps {
   saving?: boolean;
   isSaving?: boolean;
   onClose?: () => void;
+  // Optional extra controls rendered to the LEFT of Cancel/Save in the same
+  // right-hand group (e.g. the edit pages' "Print Invoice" button). Optional,
+  // so every existing caller is unaffected.
+  extraActions?: React.ReactNode;
 }
 
 export function FormToolbar({
@@ -21,6 +25,7 @@ export function FormToolbar({
   saving = false,
   isSaving = false,
   onClose,
+  extraActions,
 }: FormToolbarProps) {
   const finalSaving = saving || isSaving;
   const finalCancel = onCancel || onClose;
@@ -40,12 +45,13 @@ export function FormToolbar({
   return (
     <>
       <div className="h-16 shrink-0" aria-hidden="true" />
-      <div className="fixed top-16 left-0 right-0 lg:left-64 z-[100] h-16 bg-white border-b border-gray-200 shadow-sm flex justify-between items-center px-6">
+      <div className="fixed top-16 left-0 right-0 lg:left-64 z-[100] h-16 bg-surface border-b border-line shadow-sm flex justify-between items-center px-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold text-gray-800 tracking-tight">{title}</h2>
+          <h2 className="text-xl font-bold text-ink tracking-tight">{title}</h2>
         </div>
 
         <div className="flex items-center gap-3">
+          {extraActions}
           {finalCancel && (
             <Button
               type="button"

@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -26,6 +27,17 @@ async function request<T = any>(
 }
 
 export const bankAccountService = {
+  // Tally-format PDF of this account's statement — server-rendered by the
+  // same utils/tallyPdf.js renderer the Customer/Supplier ledgers use, so
+  // every statement in the app prints on identical stationery.
+  exportStatement: async (id: string, dateFrom?: string, dateTo?: string, filename = "Bank_Statement.pdf") => {
+    const p = new URLSearchParams();
+    if (dateFrom) p.set("dateFrom", dateFrom);
+    if (dateTo) p.set("dateTo", dateTo);
+    const q = p.toString();
+    return downloadFile(`${API_ENDPOINTS.BANK_ACCOUNTS}/${id}/statement/export${q ? `?${q}` : ""}`, filename);
+  },
+
   getBankAccounts: async () => {
     const res = await request(`${API_ENDPOINTS.BANK_ACCOUNTS}`);
     return res.bankAccounts;

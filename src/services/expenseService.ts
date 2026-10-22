@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -26,6 +27,16 @@ async function request<T = any>(
 }
 
 export const expenseService = {
+  // Expense register as a Tally-format PDF, rendered server-side by the same
+  // utils/tallyPdf.js the Customer/Supplier ledgers use. `filters` mirrors
+  // whatever the list page currently has applied, so the PDF always matches
+  // what is on screen.
+  exportStatement: async (filters: Record<string, string | undefined> = {}, filename = "Expenses_Statement.pdf") => {
+    const p = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => { if (v) p.set(k, v); });
+    const q = p.toString();
+    return downloadFile(`${API_BASE_URL}/expenses/export${q ? `?${q}` : ""}`, filename);
+  },
   getExpenses: async (page = 1, limit = 10, search = "", dateFrom?: string, dateTo?: string) => {
     let url = `${API_BASE_URL}/expenses?page=${page}&limit=${limit}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;

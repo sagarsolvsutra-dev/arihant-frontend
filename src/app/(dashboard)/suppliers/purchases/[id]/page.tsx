@@ -52,6 +52,7 @@ interface ItemSummaryRow {
   subGroupName: string;
   totalCase: number;
   totalPcs: number;
+  totalPieces: number;
   totalTaxableValue: number;
   totalNetValue: number;
 }
@@ -61,6 +62,7 @@ interface PurchaseReturnLine {
   itemName: string;
   caseQty?: number;
   pcsQty?: number;
+  totalPieces?: number;
   beforeGstRate?: number;
   netValue?: number;
 }
@@ -81,6 +83,7 @@ interface ReturnLineRow {
   subGroupName: string;
   caseQty: number;
   pcsQty: number;
+  totalPieces: number;
   rate: number;
   netValue: number;
 }
@@ -138,6 +141,7 @@ export default function SupplierPurchaseHistoryPage() {
               subGroupName: (line.itemId && itemSubGroupMap.get(line.itemId)) || "-",
               caseQty: line.caseQty || 0,
               pcsQty: line.pcsQty || 0,
+              totalPieces: line.totalPieces || 0,
               rate: line.beforeGstRate || 0,
               netValue: line.netValue || 0,
             });
@@ -214,6 +218,7 @@ export default function SupplierPurchaseHistoryPage() {
               subGroupName: v.subGroupName,
               totalCase: split.case,
               totalPcs: split.pcs,
+              totalPieces: v.totalPieces,
               totalTaxableValue: v.totalTaxableValue,
               totalNetValue: v.totalNetValue,
             };
@@ -287,7 +292,8 @@ export default function SupplierPurchaseHistoryPage() {
             { key: "item", header: "Item", accessor: (r: ItemSummaryRow) => r.itemName, primary: true },
             { key: "subGroup", header: "Sub Group", accessor: (r: ItemSummaryRow) => r.subGroupName },
             { key: "case", header: "Total Case", align: "right" as const, accessor: (r: ItemSummaryRow) => r.totalCase },
-            { key: "pcs", header: "Total Pcs (loose)", align: "right" as const, accessor: (r: ItemSummaryRow) => r.totalPcs },
+            { key: "pcs", header: "Loose Pcs", align: "right" as const, accessor: (r: ItemSummaryRow) => r.totalPcs },
+            { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ItemSummaryRow) => r.totalPieces },
             { key: "taxable", header: "Taxable Value", align: "right" as const, accessor: (r: ItemSummaryRow) => `₹${r.totalTaxableValue.toFixed(2)}` },
             { key: "net", header: "Net Value", align: "right" as const, accessor: (r: ItemSummaryRow) => `₹${r.totalNetValue.toFixed(2)}` },
           ]}
@@ -326,6 +332,7 @@ export default function SupplierPurchaseHistoryPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: LineRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: LineRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: LineRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: LineRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: LineRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: LineRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}
@@ -361,6 +368,7 @@ export default function SupplierPurchaseHistoryPage() {
                     { key: "subGroup", header: "Sub Group", accessor: (r: ReturnLineRow) => r.subGroupName },
                     { key: "case", header: "Case", align: "right" as const, accessor: (r: ReturnLineRow) => r.caseQty },
                     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (r: ReturnLineRow) => r.pcsQty },
+                    { key: "totalPcs", header: "Total Pcs", align: "right" as const, accessor: (r: ReturnLineRow) => r.totalPieces },
                     { key: "rate", header: "Rate", align: "right" as const, accessor: (r: ReturnLineRow) => `₹${r.rate.toFixed(2)}` },
                     { key: "net", header: "Net Value", align: "right" as const, accessor: (r: ReturnLineRow) => `₹${r.netValue.toFixed(2)}` },
                   ]}

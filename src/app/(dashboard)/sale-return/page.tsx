@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
+import { EditButton, DeleteButton, PrintButton } from "@/components/ui/ActionButtons";
 import { Plus, FileSpreadsheet, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -13,12 +13,10 @@ import { useCompany } from "@/context/CompanyContext";
 import { saleReturnService } from "@/services/saleReturnService";
 import { godownService } from "@/services/godownService";
 import { itemService } from "@/services/itemService";
-import { customerService } from "@/services/customerService";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
 import { canAction } from "@/lib/permissions";
-import { exportInvoiceToPDF } from "@/lib/pdf";
 
 interface SaleReturnRecord {
   _id: string;
@@ -125,16 +123,14 @@ export default function SaleReturnListPage() {
     setPage(1);
   };
 
+  // Streams the server-rendered GST credit memo for this one sale return. The
+  // backend renders it (company letterhead, GST breakdown, totals) — this used
+  // to be an approximation built client-side with jsPDF.
   const handleDownloadInvoice = async (record: SaleReturnRecord) => {
-    if (!activeCompany) return;
     try {
-      const fullRecord = await saleReturnService.getSaleReturnById(record._id);
-      const customer = typeof fullRecord.customerId === "string" 
-        ? await customerService.getCustomerById(fullRecord.customerId) 
-        : fullRecord.customerId;
-      exportInvoiceToPDF(fullRecord, "Sale Return", activeCompany, customer);
-    } catch (error) {
-      toast.error("Failed to generate PDF");
+      await saleReturnService.downloadInvoice(record._id, `Credit_Memo_${record.returnNo}.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
     }
   };
 
@@ -189,6 +185,7 @@ export default function SaleReturnListPage() {
     },
     { key: "totalCase", header: "Case", accessor: (r: SaleReturnRecord) => r.totalCase ?? 0 },
     { key: "totalPcsLoose", header: "Loose", accessor: (r: SaleReturnRecord) => r.totalPcs ?? 0 },
+    { key: "totalQty", header: "Total Qty", accessor: (r: SaleReturnRecord) => (r.totalQty ?? 0).toFixed(0) },
     {
       key: "netAmount",
       header: "Net Amount",
@@ -204,9 +201,7 @@ export default function SaleReturnListPage() {
       header: "Actions",
       accessor: (r: SaleReturnRecord) => (
         <div className="flex gap-2 items-center">
-          <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(r)} title="Download PDF" className="p-1 h-auto text-gray-500 hover:text-gray-900">
-            <FileDown size={15} />
-          </Button>
+          {canAction("saleReturn", "view") && <PrintButton onClick={() => handleDownloadInvoice(r)} />}
           {canAction("saleReturn", "edit") && <EditButton onClick={() => router.push(`/sale-return/edit/${r._id}`)} />}
           {canAction("saleReturn", "delete") && <DeleteButton onClick={() => { setDeletingRecord(r); setIsDeleteOpen(true); }} />}
         </div>

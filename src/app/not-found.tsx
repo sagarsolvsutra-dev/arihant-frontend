@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SearchX, ArrowLeft, Home } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export default function NotFound() {
   const router = useRouter();
@@ -19,10 +20,8 @@ export default function NotFound() {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
         {/* Top Brand Section */}
         <div className="px-8 pt-10 pb-6 text-center border-b border-gray-100">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-900 rounded-2xl shadow-lg mb-5">
-            <span className="text-white font-black text-2xl tracking-tighter">
-              AE
-            </span>
+          <div className="flex justify-center mb-5">
+            <BrandLogo size={64} className="rounded-2xl shadow-lg" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             Arihant Enterprise
@@ -45,10 +44,6 @@ export default function NotFound() {
           <h2 className="text-lg font-bold text-gray-900 mt-3">
             Page Not Found
           </h2>
-          <p className="text-sm font-gujarati text-gray-500 mt-1">
-            પેજ મળ્યું નથી
-          </p>
-
           <p className="text-sm text-gray-500 mt-3 leading-relaxed">
             The page you&apos;re looking for doesn&apos;t exist or may have
             been moved.
@@ -65,7 +60,7 @@ export default function NotFound() {
             </button>
             <Link
               href={homeHref}
-              className="flex-1 inline-flex items-center justify-center gap-2 bg-gray-900 hover:bg-black text-white font-semibold text-sm py-3 rounded-lg transition-all hover:shadow-lg active:scale-[0.98]"
+              className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-br from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-ink-invert font-semibold text-sm py-3 rounded-lg transition-all hover:shadow-lg active:scale-[0.98]"
             >
               <Home size={16} />
               Go Home
@@ -81,7 +76,7 @@ export default function NotFound() {
           <span className="font-bold text-gray-900">SolvSutra Software</span>
         </p>
         <p className="text-[10px] text-gray-400 mt-1">
-          Multi-tenant ERP • GST Ready • Bilingual (EN/ગુજરાતી)
+          Multi-tenant ERP • GST Ready
         </p>
       </div>
     </div>

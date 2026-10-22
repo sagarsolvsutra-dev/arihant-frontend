@@ -31,7 +31,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, defaultKey }) => {
               onClick={() => setActive(tab.key)}
               className={`flex items-center gap-2 pl-3 pr-2.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                 isActive
-                  ? "bg-gray-900 text-white shadow-sm"
+                  ? "bg-gradient-to-br from-brand-600 to-brand-700 text-ink-invert shadow-sm"
                   : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100 hover:text-gray-900"
               }`}
             >

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { EditButton, DeleteButton } from "@/components/ui/ActionButtons";
+import { EditButton, DeleteButton, PrintButton } from "@/components/ui/ActionButtons";
 import { Plus, FileSpreadsheet, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -13,12 +13,10 @@ import { useCompany } from "@/context/CompanyContext";
 import { purchaseService } from "@/services/purchaseService";
 import { godownService } from "@/services/godownService";
 import { itemService } from "@/services/itemService";
-import { supplierService } from "@/services/supplierService";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { formatDate } from "@/lib/date";
 import { canAction } from "@/lib/permissions";
-import { exportInvoiceToPDF } from "@/lib/pdf";
 
 interface PurchaseRecord {
   _id: string;
@@ -122,16 +120,14 @@ export default function PurchaseListPage() {
     setPage(1);
   };
 
+  // Streams the server-rendered GST tax invoice for this one purchase. The
+  // backend renders it (company letterhead, GST breakdown, totals) — this used
+  // to be an approximation built client-side with jsPDF.
   const handleDownloadInvoice = async (record: PurchaseRecord) => {
-    if (!activeCompany) return;
     try {
-      const fullRecord = await purchaseService.getPurchaseById(record._id);
-      const supplier = typeof fullRecord.supplierId === "string" 
-        ? await supplierService.getSupplierById(fullRecord.supplierId) 
-        : fullRecord.supplierId;
-      exportInvoiceToPDF(fullRecord, "Purchase", activeCompany, supplier);
-    } catch (error) {
-      toast.error("Failed to generate PDF");
+      await purchaseService.downloadInvoice(record._id, `Invoice_${record.invoiceNo}.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
     }
   };
 
@@ -192,9 +188,7 @@ export default function PurchaseListPage() {
       header: "Actions",
       accessor: (r: PurchaseRecord) => (
         <div className="flex gap-2 items-center">
-          <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(r)} title="Download PDF" className="p-1 h-auto text-gray-500 hover:text-gray-900">
-            <FileDown size={15} />
-          </Button>
+          {canAction("purchase", "view") && <PrintButton onClick={() => handleDownloadInvoice(r)} />}
           {canAction("purchase", "edit") && <EditButton onClick={() => router.push(`/purchase/edit/${r._id}`)} />}
           {canAction("purchase", "delete") && <DeleteButton onClick={() => { setDeletingRecord(r); setIsDeleteOpen(true); }} />}
         </div>

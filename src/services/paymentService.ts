@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -26,6 +27,16 @@ async function request<T = any>(
 }
 
 export const paymentService = {
+  // Payment register as a Tally-format PDF, rendered server-side by the same
+  // utils/tallyPdf.js the Customer/Supplier ledgers use. `filters` mirrors
+  // whatever the list page currently has applied, so the PDF always matches
+  // what is on screen.
+  exportStatement: async (filters: Record<string, string | undefined> = {}, filename = "Payments_Statement.pdf") => {
+    const p = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => { if (v) p.set(k, v); });
+    const q = p.toString();
+    return downloadFile(`${API_ENDPOINTS.PAYMENTS}/export${q ? `?${q}` : ""}`, filename);
+  },
   getPayments: async (type?: string) => {
     const url = type ? `${API_ENDPOINTS.PAYMENTS}?type=${type}` : API_ENDPOINTS.PAYMENTS;
     const res = await request(url);

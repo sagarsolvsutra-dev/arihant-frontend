@@ -17,7 +17,7 @@ import { bankAccountService } from "@/services/bankAccountService";
 import { narrationService } from "@/services/narrationService";
 import { toast } from "@/lib/toast";
 import { usesBankAccount } from "@/lib/paymentModes";
-import { Plus, X, Pencil, Package, Boxes, TrendingUp } from "lucide-react";
+import { Plus, X, Pencil, Package, Boxes, TrendingUp, Printer } from "lucide-react";
 
 interface MrpEntry {
   mrp?: number;
@@ -496,6 +496,16 @@ export default function EditPurchasePage() {
   // not an error; left unclamped, shown as a clearly-labeled Advance instead.
   const pendingAmountValue = totals.netAmount - (parseFloat(paidAmount) || 0);
 
+  // Downloads the server-rendered GST tax invoice for this purchase. Prints
+  // whatever is SAVED on the server, not any unsaved edits in this form.
+  const handlePrintInvoice = async () => {
+    try {
+      await purchaseService.downloadInvoice(purchaseId, `Invoice_${invoiceNo || purchaseId}.pdf`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to download invoice");
+    }
+  };
+
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!companyId) return;
@@ -622,6 +632,7 @@ export default function EditPurchasePage() {
     { key: "mrp", header: "MRP Rs", align: "right" as const, accessor: (l: Line) => l.mrp.toFixed(2) },
     { key: "case", header: "Case", align: "right" as const, accessor: (l: Line) => l.caseQty },
     { key: "pcs", header: "Pcs", align: "right" as const, accessor: (l: Line) => l.pcsQty },
+    { key: "totalPieces", header: "Total Pcs", align: "right" as const, accessor: (l: Line) => l.totalPieces },
     { key: "fq", header: "FQ", align: "right" as const, accessor: (l: Line) => l.freeQty },
     { key: "rate", header: "Rate Rs", align: "right" as const, accessor: (l: Line) => l.beforeGstRate.toFixed(2) },
     { key: "amount", header: "Amount Rs", align: "right" as const, accessor: (l: Line) => l.netValue.toFixed(2) },
@@ -642,13 +653,20 @@ export default function EditPurchasePage() {
   ];
 
   return (
-    <div className="mx-auto bg-[#f0f0f0] min-h-screen font-sans">
+    <div className="mx-auto page-bg min-h-screen font-sans">
       <FormToolbar
         title="Purchase - Edit"
         onSave={handleSave}
         isSaving={saving}
         onCancel={() => router.push("/purchase")}
         onClose={() => router.push("/purchase")}
+        extraActions={
+          // Explicit type="button" — a bare <button> inside a <form> defaults
+          // to submit, which has already caused a real accidental-save bug here.
+          <Button type="button" variant="outline" size="sm" onClick={handlePrintInvoice} leftIcon={<Printer size={14} />}>
+            Print Invoice
+          </Button>
+        }
       />
 
       <div className="p-3 flex flex-col xl:flex-row gap-4 text-sm">

@@ -22,12 +22,24 @@ import {
   RotateCcw,
   ArrowLeftRight,
   UserCog,
+  Search,
+  AlertTriangle,
+  Package,
+  Landmark,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
+import { CommandPalette } from "@/components/ui/CommandPalette";
 import { useCompany } from "@/context/CompanyContext";
 import { formatDate } from "@/lib/date";
 import { can, PermissionsMap, PermissionModule } from "@/lib/permissions";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import {
+  notificationService,
+  NotificationGroup,
+  NotificationSeverity,
+} from "@/services/notificationService";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -55,11 +67,33 @@ const MASTER_LINKS: { label: string; href: string; moduleKey: PermissionModule }
   { label: "Narrations", href: "/narrations", moduleKey: "narrations" },
 ];
 
+// Presentation for the notification bell's groups. Severity comes from the
+// backend (it's the one that knows whether e.g. a bank balance is merely zero
+// or genuinely negative) and maps straight onto the shared .icon-chip-* /
+// .badge-soft-* design tokens, so a new severity never needs new CSS here.
+const SEVERITY_CHIP: Record<NotificationSeverity, string> = {
+  danger: "icon-chip-danger",
+  warning: "icon-chip-warning",
+  info: "icon-chip-info",
+};
+const SEVERITY_BADGE: Record<NotificationSeverity, string> = {
+  danger: "badge-soft-danger",
+  warning: "badge-soft-warning",
+  info: "badge-soft-brand",
+};
+const GROUP_ICON: Record<NotificationGroup["type"], React.ReactNode> = {
+  lowStock: <Package className="h-4 w-4" />,
+  overdueCustomers: <AlertTriangle className="h-4 w-4" />,
+  bankBalances: <Landmark className="h-4 w-4" />,
+};
+
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const { activeCompany, companies, selectedCompanyId, setSelectedCompanyId, canSwitchCompany } = useCompany();
   const pathname = usePathname();
   const router = useRouter();
-  const [notificationsCount] = useState(3);
+  const [notificationGroups, setNotificationGroups] = useState<NotificationGroup[]>([]);
+  const [notificationsCount, setNotificationsCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -67,6 +101,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [sidebarView, setSidebarView] = useState<"main" | "masters">("main");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  // Resolved after mount only — reading navigator during render would produce
+  // a server/client hydration mismatch on the shortcut hint.
+  const [isMacPlatform, setIsMacPlatform] = useState(false);
+
+  useEffect(() => {
+    if (typeof navigator !== "undefined") {
+      setIsMacPlatform(/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent));
+    }
+  }, []);
 
   // Close the mobile sidebar drawer whenever the route changes
   useEffect(() => {
@@ -89,6 +133,56 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [showUserMenu]);
+
+  // Close notification dropdown on click outside — same pattern as the user
+  // menu above, with its own ref so the two don't close each other.
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setShowNotifications(false);
+      }
+    }
+    if (showNotifications) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [showNotifications]);
+
+  // Real notification data: loaded once on mount and refreshed whenever the
+  // tab regains focus (alerts like low stock / overdue customers change from
+  // other people's actions, so a long-open tab would otherwise go stale).
+  // Failures are swallowed to console deliberately — the bell is header
+  // chrome on every page, so a flaky/expired-token call must never block the
+  // layout from rendering or fire a toast on every single navigation.
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const res = await notificationService.getNotifications();
+        if (cancelled) return;
+        setNotificationGroups(Array.isArray(res?.groups) ? res.groups : []);
+        setNotificationsCount(typeof res?.count === "number" ? res.count : 0);
+      } catch (err) {
+        console.error("Failed to load notifications:", err);
+      }
+    };
+
+    load();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   // Keep sidebar view in sync with the current route: switch TO "masters" when the
   // pathname matches a master page, and back to "main" otherwise — the "otherwise"
@@ -184,21 +278,21 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       return [
         {
           id: "sa-dashboard",
-          label: "ડેસ્કટોપ (Dashboard)",
+          label: "Dashboard",
           englishLabel: "Dashboard",
           icon: <LayoutDashboard className="h-5 w-5" />,
           href: "/dashboard",
         },
         {
           id: "sa-companies",
-          label: "કંપનીઓ (Companies)",
+          label: "Companies",
           englishLabel: "Companies",
           icon: <Building2 className="h-5 w-5" />,
           href: "/super-admin/companies",
         },
         {
           id: "sa-users",
-          label: "યુઝર્સ (Users)",
+          label: "Users",
           englishLabel: "Users",
           icon: <Users className="h-5 w-5" />,
           href: "/super-admin/users",
@@ -212,7 +306,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     const items = [
       {
         id: "ca-dashboard",
-        label: "ડેસ્કટોપ (Dashboard)",
+        label: "Dashboard",
         englishLabel: "Dashboard",
         icon: <LayoutDashboard className="h-5 w-5" />,
         href: "/dashboard",
@@ -222,7 +316,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     if (hasPermission("purchase")) {
       items.push({
         id: "ca-purchase",
-        label: "Purchase (ખરીદ)",
+        label: "Purchase",
         englishLabel: "Purchase",
         icon: <ShoppingBag className="h-5 w-5" />,
         href: "/purchase",
@@ -231,7 +325,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     if (hasPermission("sale")) {
       items.push({
         id: "ca-sell",
-        label: "Sell (વેચાણ)",
+        label: "Sell",
         englishLabel: "Sell",
         icon: <Tag className="h-5 w-5" />,
         href: "/sale",
@@ -290,7 +384,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     if (hasPermission("reports")) {
       items.push({
         id: "ca-reports",
-        label: "રિપોર્ટ (Reports)",
+        label: "Reports",
         englishLabel: "Reports",
         icon: <FileText className="h-5 w-5" />,
         href: "/reports",
@@ -302,7 +396,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     if (isCompanyAdmin) {
       items.push({
         id: "ca-staff",
-        label: "સ્ટાફ (Staff)",
+        label: "Staff",
         englishLabel: "Staff",
         icon: <UserCog className="h-5 w-5" />,
         href: "/staff",
@@ -313,7 +407,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     // password, not a module anyone should be able to lose access to by permission.
     items.push({
       id: "ca-settings",
-      label: "સેટિંગ્સ (Settings)",
+      label: "Settings",
       englishLabel: "Settings",
       icon: <UserCog className="h-5 w-5" />,
       href: "/settings",
@@ -341,9 +435,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       <Link
         key={item.id}
         href={item.href}
-        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold text-center border transition-all duration-200 ${isActive
-          ? "bg-black text-white border-black font-bold"
-          : "bg-gray-100 hover:bg-gray-200 text-gray-800 border-gray-300/80 hover:border-gray-450 font-semibold"
+        className={`nav-item w-full py-2 px-3 rounded-lg text-xs text-center transition-all duration-200 ${isActive
+          ? "nav-item-active font-bold"
+          : "nav-item-idle font-semibold"
           }`}
       >
         {item.label}
@@ -356,14 +450,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       {/* Mobile sidebar backdrop */}
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+          className="fixed inset-0 bg-brand-950/50 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`w-64 sidebar flex flex-col justify-between shrink-0 overflow-hidden border-r border-gray-200 bg-white
+        className={`w-64 sidebar flex flex-col justify-between shrink-0 overflow-hidden border-r border-line bg-surface
           fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out
           lg:static lg:translate-x-0
           ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
@@ -387,9 +481,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             <div className="flex flex-col gap-6 py-5">
               {/* Logo Section */}
               <div className="px-5 flex items-center gap-3">
-                <div className="h-10 w-10 bg-black text-white font-bold rounded-full flex items-center justify-center text-lg">
-                  AE
-                </div>
+                <BrandLogo size={40} className="rounded-xl shadow-sm" />
                 <div className="flex flex-col min-w-0 flex-1">
                   {canSwitchCompany && companies.length > 1 ? (
                     // Only a super_admin (canSwitchCompany) ever gets more than one
@@ -428,39 +520,39 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   <button
                     type="button"
                     onClick={() => setSidebarView("masters")}
-                    className="w-full py-2 px-3 rounded-lg text-xs font-semibold text-center border transition-all duration-205 cursor-pointer bg-gray-100 hover:bg-gray-200 text-gray-800 border-gray-300/80 hover:border-gray-450"
+                    className="nav-item nav-item-idle w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-200 cursor-pointer"
                   >
-                    માસ્ટર્સ (Masters)
+                    Masters
                   </button>
                 )}
               </nav>
             </div>
 
             {/* Settings Footer inside Main Menu Panel */}
-            <div className="p-3 border-t border-gray-100 mt-auto">
+            <div className="p-3 border-t border-line-soft mt-auto">
               <Link
                 href="/settings"
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-900 hover:text-black hover:bg-gray-100/70 font-semibold transition-colors"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-ink hover:text-brand-700 hover:bg-brand-50 font-semibold transition-colors group"
               >
-                <Settings className="h-5 w-5 text-gray-500" />
-                <span className="font-semibold">સેટિંગ્સ (Settings)</span>
+                <Settings className="h-5 w-5 text-ink-faint group-hover:text-brand-600 transition-colors" />
+                <span className="font-semibold">Settings</span>
               </Link>
             </div>
           </div>
 
           {/* Masters Panel */}
           <div
-            className={`absolute inset-0 flex flex-col overflow-hidden bg-white transition-all duration-300 ease-in-out ${sidebarView === "masters"
+            className={`absolute inset-0 flex flex-col overflow-hidden bg-surface transition-all duration-300 ease-in-out ${sidebarView === "masters"
               ? "translate-x-0 opacity-100 pointer-events-auto"
               : "translate-x-full opacity-0 pointer-events-none"
               }`}
           >
             {/* Masters Dark Header */}
-            <div className="bg-gray-900 text-white flex items-center gap-3 px-4 py-4 shrink-0">
+            <div className="surface-brand flex items-center gap-3 px-4 py-4 shrink-0">
               <button
                 type="button"
                 onClick={() => setSidebarView("main")}
-                className="p-1 hover:bg-gray-800 rounded-full transition-colors cursor-pointer text-white flex items-center justify-center"
+                className="p-1 hover:bg-white/20 rounded-full transition-colors cursor-pointer text-ink-invert flex items-center justify-center"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
@@ -468,16 +560,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             </div>
 
             {/* Masters Sub-menu list styled as screenshot */}
-            <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2 bg-[#f9fafb]">
+            <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2 bg-surface-sunken">
               {MASTER_LINKS.filter((sub) => hasPermission(sub.moduleKey)).map((sub, idx) => {
                 const isSubActive = pathname === sub.href || pathname.startsWith(`${sub.href}/`);
                 return (
                   <Link
                     key={idx}
                     href={sub.href}
-                    className={`w-full py-2 px-3 rounded-lg text-xs font-semibold text-center border transition-all duration-150 ${isSubActive
-                      ? "bg-black text-white border-black"
-                      : "bg-gray-100 hover:bg-gray-200 text-gray-800 border-gray-300/80 hover:border-gray-450"
+                    className={`nav-item w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-150 ${isSubActive
+                      ? "nav-item-active"
+                      : "nav-item-idle"
                       }`}
                   >
                     {sub.label}
@@ -492,25 +584,45 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       {/* Main Workspace Frame */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="h-16 bg-white border-b border-gray-150 flex items-center justify-between px-3 sm:px-6 shrink-0 gap-2 sticky top-0 z-30">
+        <header className="h-16 bg-surface border-b border-line flex items-center justify-between px-3 sm:px-6 shrink-0 gap-2 sticky top-0 z-30 shadow-sm">
           {/* Hamburger (mobile only) + Welcome/Date info */}
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden shrink-0 p-1.5 -ml-1 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+              className="lg:hidden shrink-0 p-1.5 -ml-1 rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-700 transition-colors"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex flex-col min-w-0">
-              <h1 className="text-sm font-bold text-gray-900 truncate">
+              {/* Chrome, not the page's heading — the real <h1> belongs to
+                  PageHeader on each page, and two <h1>s on one document is an
+                  accessibility smell. */}
+              <p className="text-sm font-bold text-ink truncate">
                 Welcome back, {user?.name || "User"} 👋
-              </h1>
-              <span className="hidden sm:block text-[10px] text-gray-500 font-medium">
+              </p>
+              <span className="hidden sm:block text-[10px] text-ink-muted font-medium">
                 {getFormattedDate()}
               </span>
             </div>
           </div>
+
+          {/* Global quick search — opens the Ctrl+K command palette.
+              Text + shortcut chip collapse to an icon-only button below `sm`
+              so the mobile header doesn't overflow. */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
+            aria-label="Search"
+            title="Search (Ctrl+K)"
+            className="shrink-0 sm:flex-1 sm:max-w-xs flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-lg border border-line bg-surface-sunken text-ink-muted hover:border-brand-300 hover:text-brand-700 transition-colors"
+          >
+            <Search className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline text-xs flex-1 text-left">Search…</span>
+            <span className="hidden sm:inline-flex items-center rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-ink-faint">
+              {isMacPlatform ? "⌘K" : "Ctrl K"}
+            </span>
+          </button>
 
           {/* Action icons, Company Switcher, Profile */}
           <div className="flex items-center gap-2 sm:gap-5 shrink-0">
@@ -525,21 +637,106 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
             {/* Role Badge */}
 
-            {/* Notification bell */}
-            <button className="relative p-1.5 hover:bg-gray-100 rounded-full text-gray-500 hover:text-gray-900 transition-colors">
-              <Bell className="h-5 w-5" />
-              {notificationsCount > 0 && (
-                <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-red-600 rounded-full border-2 border-white animate-pulse" />
+            {/* Notification bell — real, backend-driven alerts (low stock,
+                overdue customers, low bank balances). See
+                notificationController.js for the exact rules. */}
+            <div className="relative" ref={notificationsRef}>
+              <button
+                type="button"
+                onClick={() => setShowNotifications(!showNotifications)}
+                aria-label={`Notifications${notificationsCount > 0 ? ` (${notificationsCount})` : ""}`}
+                aria-expanded={showNotifications}
+                aria-haspopup="true"
+                className="relative p-1.5 rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 transition-colors"
+              >
+                <Bell className="h-5 w-5" />
+                {/* Never rendered at all when there's nothing to report. */}
+                {notificationsCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[1.05rem] h-[1.05rem] px-1 flex items-center justify-center bg-danger-600 text-ink-invert text-[10px] font-bold leading-none rounded-full border-2 border-surface">
+                    {notificationsCount > 9 ? "9+" : notificationsCount}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 top-full mt-2 w-[20rem] sm:w-[22rem] max-h-[26rem] overflow-y-auto bg-surface rounded-xl shadow-xl border border-line z-50 animate-fadeIn">
+                  <div className="px-4 py-3 border-b border-line-soft bg-brand-50/60 flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-ink">
+                      Notifications
+                    </span>
+                    {notificationsCount > 0 && (
+                      <span className="badge-soft badge-soft-danger">
+                        {notificationsCount}
+                      </span>
+                    )}
+                  </div>
+
+                  {notificationGroups.length === 0 ? (
+                    <div className="px-4 py-8 flex flex-col items-center gap-2 text-center">
+                      <span className="icon-chip icon-chip-success">
+                        <CheckCircle2 className="h-4 w-4" />
+                      </span>
+                      <span className="text-sm font-semibold text-ink">
+                        All caught up
+                      </span>
+                      <span className="text-[11px] text-ink-faint">
+                        No low stock, overdue customers or low bank balances.
+                      </span>
+                    </div>
+                  ) : (
+                    notificationGroups.map((group) => (
+                      <div
+                        key={group.type}
+                        className="border-b border-line-soft last:border-b-0"
+                      >
+                        <div className="px-4 py-2.5 flex items-center gap-2.5 bg-surface-sunken">
+                          <span className={`icon-chip ${SEVERITY_CHIP[group.severity]}`}>
+                            {GROUP_ICON[group.type]}
+                          </span>
+                          <span className="text-xs font-bold text-ink flex-1 truncate">
+                            {group.label}
+                          </span>
+                          <span className={`badge-soft ${SEVERITY_BADGE[group.severity]}`}>
+                            {group.total}
+                          </span>
+                        </div>
+                        {group.items.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setShowNotifications(false);
+                              router.push(item.href);
+                            }}
+                            className="w-full text-left px-4 py-2.5 hover:bg-brand-50 transition-colors"
+                          >
+                            <span className="block text-xs font-semibold text-ink truncate">
+                              {item.title}
+                            </span>
+                            <span className="block text-[11px] text-ink-muted truncate">
+                              {item.subtitle}
+                            </span>
+                          </button>
+                        ))}
+                        {group.total > group.items.length && (
+                          <div className="px-4 pb-2.5 text-[10px] text-ink-faint">
+                            + {group.total - group.items.length} more
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
               )}
-            </button>
+            </div>
 
             {/* Profile Avatar with Dropdown */}
             <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 rounded-lg text-gray-600 hover:text-gray-950 transition-colors group"
+                className="flex items-center gap-2 px-2 py-1.5 hover:bg-brand-50 rounded-lg text-ink-muted hover:text-brand-700 transition-colors group"
               >
-                <div className="h-9 w-9 bg-black text-white font-bold text-xs rounded-full flex items-center justify-center shadow-sm">
+                <div className="avatar-brand h-9 w-9 font-bold text-xs rounded-xl flex items-center justify-center shadow-sm">
                   {(user?.name || "AD").charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden md:flex flex-col leading-none text-left">
@@ -558,11 +755,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
               {/* Dropdown Menu */}
               {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 animate-fadeIn">
+                <div className="absolute right-0 top-full mt-2 w-56 bg-surface rounded-xl shadow-xl border border-line overflow-hidden z-50 animate-fadeIn">
                   {/* User info card */}
-                  <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50">
+                  <div className="px-4 py-3 border-b border-line-soft bg-brand-50/60">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 bg-black text-white font-bold text-sm rounded-full flex items-center justify-center">
+                      <div className="avatar-brand h-9 w-9 font-bold text-sm rounded-xl flex items-center justify-center">
                         {(user?.name || "AD").charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -582,11 +779,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                       setShowUserMenu(false);
                       router.push("/settings");
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink-muted hover:bg-brand-50 hover:text-brand-700 transition-colors"
                   >
                     <Settings className="h-4 w-4 text-gray-500" />
                     <div className="flex flex-col items-start leading-tight">
-                      <span className="font-medium">સેટિંગ્સ (Settings)</span>
+                      <span className="font-medium">Settings</span>
                       <span className="text-[10px] text-gray-400">
                         Application Settings
                       </span>
@@ -599,12 +796,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                       setShowUserMenu(false);
                       setConfirmLogout(true);
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-red-50 transition-colors border-t border-gray-100"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-danger-600 hover:bg-danger-50 transition-colors border-t border-line-soft"
                   >
                     <LogOut className="h-4 w-4 text-red-500" />
                     <div className="flex flex-col items-start leading-tight">
                       <span className="font-medium text-red-600">
-                        લોગઆઉટ (Logout)
+                        Logout
                       </span>
                       <span className="text-[10px] text-gray-400">
                         Sign out securely
@@ -622,6 +819,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           {children}
         </main>
       </div>
+
+      {/* Global command palette — mounted once here so Ctrl+K works on every
+          dashboard page. */}
+      <CommandPalette />
 
       {/* Logout Confirmation */}
       <ConfirmationDialog

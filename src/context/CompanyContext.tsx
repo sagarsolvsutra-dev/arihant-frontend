@@ -10,6 +10,15 @@ interface Company {
   phone?: string;
   email?: string;
   gstNo?: string;
+  panNo?: string;
+  // Printed tax-invoice letterhead / footer, maintained on the Settings page.
+  // getCompanies uses .lean() with no populate, so defaultBankAccountId arrives
+  // as a raw id string (or null), never a populated BankAccount document.
+  state?: string;
+  mobile2?: string;
+  jurisdiction?: string;
+  chequeReturnCharges?: number;
+  defaultBankAccountId?: string | null;
 }
 
 interface CompanyContextType {
