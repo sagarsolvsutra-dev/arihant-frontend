@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import SubscriptionProvider from "@/components/SubscriptionProvider";
+import SubscriptionBanner from "@/components/SubscriptionBanner";
+import ReadOnlyBanner from "@/components/ReadOnlyBanner";
+import PlanStatusIndicator from "@/components/PlanStatusIndicator";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -27,6 +31,7 @@ import {
   Package,
   Landmark,
   CheckCircle2,
+  CreditCard,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
@@ -297,6 +302,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           icon: <Users className="h-5 w-5" />,
           href: "/super-admin/users",
         },
+        {
+          // Admins only. The screen shows and edits the SolvSutra billing connection,
+          // including its API key.
+          id: "sa-subscription",
+          label: "Subscription",
+          englishLabel: "Subscription",
+          icon: <CreditCard className="h-5 w-5" />,
+          href: "/subscription",
+        },
       ];
     }
     // Company Admin always sees every module (hasPermission short-circuits
@@ -310,6 +324,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         englishLabel: "Dashboard",
         icon: <LayoutDashboard className="h-5 w-5" />,
         href: "/dashboard",
+      },
+      {
+        // A company_admin is who actually renews the plan, so the link belongs in their menu
+        // too - the route allows them, and without this they had to know the URL.
+        id: "ca-subscription",
+        label: "Subscription",
+        englishLabel: "Subscription",
+        icon: <CreditCard className="h-5 w-5" />,
+        href: "/subscription",
       },
     ];
 
@@ -815,6 +838,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         </header>
 
         {/* Child Workspace wrapper */}
+        {/*
+          Outside the scrolling <main> on purpose: a nag that scrolls away is a nag nobody
+          reads, and the read-only one is the only thing explaining why half the buttons are
+          dead.
+        */}
+        <ReadOnlyBanner />
+        <SubscriptionBanner />
+
         <main className="flex-1 overflow-y-auto p-4 bg-[#fafafa]">
           {children}
         </main>
@@ -823,6 +854,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       {/* Global command palette — mounted once here so Ctrl+K works on every
           dashboard page. */}
       <CommandPalette />
+
+      {/*
+        Renders nothing. The single place that polls the subscription lock and publishes it to
+        accessMode / maintenanceMode; every banner, the plan indicator and the write-block read
+        from there rather than each fetching for itself.
+      */}
+      <SubscriptionProvider />
 
       {/* Logout Confirmation */}
       <ConfirmationDialog

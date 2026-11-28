@@ -784,3 +784,38 @@ input[type="radio"] {
     padding-bottom: 0.25rem;
   }
 }
+
+/*
+  The browser draws its own reveal control inside every password box (Edge always, Chromium on
+  Windows in some builds). Every password field in this app now has a toggle of its own, so the
+  native one is a second eye doing the same job - and it cannot be styled or labelled to match.
+*/
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/*
+  The invalid-field border.
+
+  Deliberately UNLAYERED. The Tailwind utility was reaching the element and still losing the
+  cascade - measured in the browser: `border-red-400` in the class list, computed border still
+  slate. An unlayered rule outranks every layered utility, so this is the one that holds.
+
+  Keyed on aria-invalid rather than a class, because that is the attribute a screen reader
+  already reads, so the visual and the announcement can never drift apart.
+*/
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"],
+button[aria-invalid="true"] {
+  border-color: #f87171 !important;
+}
+
+input[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus,
+button[aria-invalid="true"]:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18) !important;
+}

@@ -1,8 +1,45 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { User, KeyRound, Loader2, Building2 } from "lucide-react";
+import MailSettingsCard from "@/components/settings/MailSettingsCard";
+import { Tabs } from "@/components/ui/Tabs";
+import SolvSutraConnectionCard from "@/components/settings/SolvSutraConnectionCard";
+import { User, KeyRound, Loader2, Building2, Eye, EyeOff } from "lucide-react";
 import { api } from "@/lib/apiClient";
+
+/**
+ * A password box you can check before submitting.
+ *
+ * Its own component because each of the three boxes on this form needs its OWN visibility —
+ * revealing the current password should not also reveal the new one — and that means one piece of
+ * state per box rather than one flag shared by all three.
+ */
+function PasswordField({
+  className,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [revealed, setRevealed] = React.useState(false);
+
+  return (
+    <div className="relative">
+      <input
+        {...props}
+        type={revealed ? "text" : "password"}
+        className={(className || "") + " pr-10"}
+      />
+      <button
+        type="button"
+        onClick={() => setRevealed((v) => !v)}
+        // The label says what pressing it DOES, which is what a screen reader announces.
+        aria-label={revealed ? "Hide password" : "Show password"}
+        aria-pressed={revealed}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 transition-colors hover:text-gray-600"
+      >
+        {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
 import { toast } from "@/lib/toast";
 import { useCompany } from "@/context/CompanyContext";
 import { companyService } from "@/services/companyService";
@@ -294,7 +331,13 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <Tabs
+        tabs={[
+          {
+            key: "account",
+            label: "My account",
+            content: (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 pt-6">
         <div className="rounded-xl border border-gray-200 bg-white p-6">
           <h2 className="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 text-sm font-bold text-gray-900">
             <User size={16} className="text-gray-500" />
@@ -380,9 +423,8 @@ export default function SettingsPage() {
               <label className={labelCls}>
                 Current password <span className="text-red-500">*</span>
               </label>
-              <input
+              <PasswordField
                 className={field}
-                type="password"
                 autoComplete="current-password"
                 value={passwords.currentPassword}
                 onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
@@ -396,9 +438,8 @@ export default function SettingsPage() {
               <label className={labelCls}>
                 New password <span className="text-red-500">*</span>
               </label>
-              <input
+              <PasswordField
                 className={field}
-                type="password"
                 autoComplete="new-password"
                 placeholder="At least 6 characters"
                 value={passwords.newPassword}
@@ -411,9 +452,8 @@ export default function SettingsPage() {
               <label className={labelCls}>
                 Confirm new password <span className="text-red-500">*</span>
               </label>
-              <input
+              <PasswordField
                 className={field}
-                type="password"
                 autoComplete="new-password"
                 value={passwords.confirmPassword}
                 onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
@@ -666,6 +706,36 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+            ),
+          },
+          /*
+            Admin only, and absent rather than disabled for everyone else: /subscription-config
+            is admin-gated on the server, so a visible tab would just be a route to a 403.
+          */
+          ...(canEditCompany
+            ? [
+                {
+                  key: "solvsutra",
+                  label: "SolvSutra connection",
+                  content: (
+                    <div className="pt-6">
+                      <SolvSutraConnectionCard />
+                    </div>
+                  ),
+                },
+                {
+                  key: "mail",
+                  label: "Email",
+                  content: (
+                    <div className="pt-6">
+                      <MailSettingsCard />
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 }

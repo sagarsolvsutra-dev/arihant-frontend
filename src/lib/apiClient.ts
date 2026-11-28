@@ -1,6 +1,7 @@
 // API Client - Provides typed methods using fetch + API_ENDPOINTS
 import { toast } from "@/lib/toast";
 import { API_ENDPOINTS } from "./api";
+import { isReadOnly } from "./accessMode";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -12,6 +13,18 @@ async function request<T = any>(
   options: RequestInit = {},
   showErrorToast: boolean = true
 ): Promise<T> {
+  // Refused here rather than per page: this is the single funnel every write goes through.
+  // Renewing the subscription and fixing your own login must keep working while the app is
+  // otherwise read-only - the same allowlist the backend guard enforces.
+  const method = (options.method || "GET").toUpperCase();
+  const WRITE = ["POST", "PUT", "PATCH", "DELETE"];
+  const ALLOWED = ["/subscription", "/auth"];
+  if (WRITE.includes(method) && isReadOnly() && !ALLOWED.some((p) => url.includes(p))) {
+    const msg = "Your subscription has expired. The app is read-only until you renew.";
+    if (showErrorToast) toast.error(msg);
+    throw new Error(msg);
+  }
+
   const token = getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
