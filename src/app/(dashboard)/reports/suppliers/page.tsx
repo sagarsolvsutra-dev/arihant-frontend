@@ -7,6 +7,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Table, Column } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
+import { ClearFiltersButton } from "@/components/ui/ClearFiltersButton";
 import { LedgerButton } from "@/components/ui/ActionButtons";
 import { useCompany } from "@/context/CompanyContext";
 import { reportService } from "@/services/reportService";
@@ -122,6 +123,7 @@ export default function SupplierReportPage() {
         <div className="w-full sm:w-40">
           <DatePicker label="To" value={dateTo} onChange={(v) => { setDateTo(v); setPage(1); }} placeholder="To" minDate={dateFrom || undefined} />
         </div>
+        <ClearFiltersButton onClear={() => { setSearch(""); setDateFrom(""); setDateTo(""); setPage(1); }} />
         <Button
           variant="outline"
 

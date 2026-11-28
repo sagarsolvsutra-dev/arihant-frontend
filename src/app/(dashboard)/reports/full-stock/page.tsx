@@ -7,6 +7,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
+import { ClearFiltersButton } from "@/components/ui/ClearFiltersButton";
 import { useCompany } from "@/context/CompanyContext";
 import { reportService } from "@/services/reportService";
 import { supplierService } from "@/services/supplierService";
@@ -173,6 +174,7 @@ export default function FullStockReportPage() {
         <div className="w-full sm:w-40">
           <DatePicker label="To" value={dateTo} onChange={setDateTo} placeholder="To" minDate={dateFrom || undefined} />
         </div>
+        <ClearFiltersButton onClear={() => { setSearch(""); setDateFrom(""); setDateTo(""); setSupplierId(""); }} />
         <Button variant="outline" onClick={() => handleExport("excel")} leftIcon={<FileSpreadsheet size={14} />}>
           Excel
         </Button>

@@ -8,6 +8,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
 import { Table, Column } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
+import { ClearFiltersButton } from "@/components/ui/ClearFiltersButton";
 import { useCompany } from "@/context/CompanyContext";
 import { reportService } from "@/services/reportService";
 import { itemService } from "@/services/itemService";
@@ -170,6 +171,7 @@ export default function PurchaseReturnReportPage() {
         <div className="w-full xl:w-36">
           <DatePicker label="To" value={dateTo} onChange={(v) => { setDateTo(v); setPage(1); }} placeholder="To" minDate={dateFrom || undefined} />
         </div>
+        <ClearFiltersButton onClear={() => { setSearch(""); setDateFrom(""); setDateTo(""); setItemId(""); setGodownId(""); setSupplierId(""); setCondition(""); setPage(1); }} />
         <Button
           variant="outline"
 

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, RotateCcw } from "lucide-react";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
@@ -34,6 +34,12 @@ interface SaleReportLine {
   taxableValue: number;
   gstAmount: number;
   netValue: number;
+  netAmount?: number;
+  receivedAmount?: number;
+  pendingAmount?: number;
+  paymentType?: string;
+  paymentMode?: string;
+  dueDate?: string;
 }
 
 function money(n: number) {
@@ -53,6 +59,7 @@ export default function SaleReportPage() {
   const [itemId, setItemId] = useState("");
   const [godownId, setGodownId] = useState("");
   const [customerId, setCustomerId] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -72,7 +79,7 @@ export default function SaleReportPage() {
     const timer = setTimeout(() => load(), 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCompanyId, isContextLoading, page, search, dateFrom, dateTo, itemId, godownId, customerId]);
+  }, [selectedCompanyId, isContextLoading, page, search, dateFrom, dateTo, itemId, godownId, customerId, paymentStatus]);
 
   async function load() {
     setIsLoading(true);
@@ -87,6 +94,7 @@ export default function SaleReportPage() {
         itemId,
         godownId,
         customerId,
+        paymentStatus,
       });
       setRows(res.data || []);
       setTotals(res.totals || { taxableValue: 0, gstAmount: 0, netValue: 0 });
@@ -119,6 +127,18 @@ export default function SaleReportPage() {
     { key: "taxableValue", header: "Taxable", render: (r) => money(r.taxableValue), className: "text-right" },
     { key: "gstAmount", header: "GST", render: (r) => money(r.gstAmount), className: "text-right" },
     { key: "netValue", header: "Net Value", render: (r) => money(r.netValue), className: "text-right font-semibold" },
+    { key: "receivedAmount", header: "Received", render: (r) => money(r.receivedAmount || 0), className: "text-right" },
+    { key: "pendingAmount", header: "Pending", render: (r) => money(r.pendingAmount || 0), className: "text-right" },
+    { key: "paymentStatus", header: "Status", render: (r) => {
+      const pending = Number(r.pendingAmount || 0);
+      const received = Number(r.receivedAmount || 0);
+      return pending <= 0.01
+        ? <span className="badge-success">Paid</span>
+        : received > 0.01
+          ? <span className="badge-warning">Partial</span>
+          : <span className="badge-danger">Pending</span>;
+    }, className: "text-center" },
+    { key: "dueDate", header: "Due Date", render: (r) => r.dueDate ? formatDate(r.dueDate) : "-" },
   ];
 
   return (
@@ -140,6 +160,21 @@ export default function SaleReportPage() {
         <div className="w-full xl:w-44">
           <Select label="Customer" placeholder="All Customers" options={[{ value: "", label: "All Customers" }, ...customers.map((c) => ({ value: c._id, label: c.name }))]} value={customerId} onChange={(v) => { setCustomerId(v); setPage(1); }} />
         </div>
+        <div className="w-full xl:w-40">
+          <Select
+            label="Payment"
+            placeholder="All Payments"
+            searchable={false}
+            options={[
+              { value: "all", label: "All" },
+              { value: "pending", label: "Pending" },
+              { value: "partial", label: "Partially Paid" },
+              { value: "paid", label: "Fully Paid" },
+            ]}
+            value={paymentStatus}
+            onChange={(v) => { setPaymentStatus(v); setPage(1); }}
+          />
+        </div>
         <div className="w-full xl:w-44">
           <Select label="Item" placeholder="All Items" options={[{ value: "", label: "All Items" }, ...items.map((i) => ({ value: i._id, label: i.itemName }))]} value={itemId} onChange={(v) => { setItemId(v); setPage(1); }} />
         </div>
@@ -154,15 +189,24 @@ export default function SaleReportPage() {
         </div>
         <Button
           variant="outline"
+          onClick={() => {
+            setSearch(""); setDateFrom(""); setDateTo(""); setItemId(""); setGodownId(""); setCustomerId(""); setPaymentStatus("all"); setPage(1);
+          }}
+          leftIcon={<RotateCcw size={14} />}
+        >
+          Clear Filters
+        </Button>
+        <Button
+          variant="outline"
 
-          onClick={() => reportService.exportReport("sales", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId })}
+          onClick={() => reportService.exportReport("sales", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId, paymentStatus })}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
         </Button>
         <Button
           variant="outline"
-          onClick={() => reportService.exportReport("sales", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId }, "pdf")}
+          onClick={() => reportService.exportReport("sales", { companyId: selectedCompanyId, search, dateFrom, dateTo, itemId, godownId, customerId, paymentStatus }, "pdf")}
           leftIcon={<FileText size={14} />}
         >
           PDF

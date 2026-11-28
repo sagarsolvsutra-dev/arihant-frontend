@@ -10,9 +10,16 @@ import {
   Tag,
   RotateCcw,
   ClipboardList,
+  Tags,
 } from "lucide-react";
 
 const REPORTS = [
+  {
+    href: "/reports/price-list",
+    title: "Price List",
+    subtitle: "MRP-wise distributor, wholesaler and retailer margins and selling rates",
+    icon: Tags,
+  },
   {
     href: "/reports/full-stock",
     title: "Full Report",

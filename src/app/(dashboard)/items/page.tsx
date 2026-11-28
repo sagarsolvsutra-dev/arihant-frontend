@@ -210,7 +210,7 @@ export default function ItemsPage() {
       key: "name",
       header: "Item",
       primary: true,
-      className: "w-[22%]",
+      className: "w-[14%]",
       sortable: true,
       sortValue: (r: ItemRecord) => r.itemName,
       render: (r: ItemRecord) => (
@@ -226,15 +226,16 @@ export default function ItemsPage() {
     {
       key: "subGroup",
       header: "Sub Group",
+      className: "w-[10%]",
       sortable: true,
       sortValue: (r: ItemRecord) => subGroupName(r),
       accessor: (r: ItemRecord) => subGroupName(r) || "-",
     },
-    { key: "hsn", header: "HSN", sortable: true, sortValue: (r: ItemRecord) => r.hsnCode, accessor: (r: ItemRecord) => r.hsnCode || "-" },
-    { key: "uqc", header: "UQC", accessor: (r: ItemRecord) => r.uqcUnit || "-" },
-    { key: "packing", header: "Packing", accessor: (r: ItemRecord) => r.packing || "1" },
-    { key: "purchaseType", header: "Pur. Type", accessor: (r: ItemRecord) => r.purchaseType || "-" },
-    { key: "purchaseRatePc", header: "Pur. Rate (1 Pc)", accessor: (r: ItemRecord) => {
+    { key: "hsn", header: "HSN", className: "w-[7%]", sortable: true, sortValue: (r: ItemRecord) => r.hsnCode, accessor: (r: ItemRecord) => r.hsnCode || "-" },
+    { key: "uqc", header: "UQC", className: "w-[5%]", accessor: (r: ItemRecord) => r.uqcUnit || "-" },
+    { key: "packing", header: "Packing", className: "w-[6%]", accessor: (r: ItemRecord) => r.packing || "1" },
+    { key: "purchaseType", header: "Pur. Type", className: "w-[7%]", accessor: (r: ItemRecord) => r.purchaseType || "-" },
+    { key: "purchaseRatePc", header: "Pur. Rate (1 Pc)", className: "w-[8%]", accessor: (r: ItemRecord) => {
         const pRate = r.purchaseRate || 0;
         const pack = r.packing || 1;
         const pQty = r.purchaseQty || 1;
@@ -244,6 +245,7 @@ export default function ItemsPage() {
     {
       key: "stock",
       header: "Stock",
+      className: "w-[9%]",
       align: "right" as const,
       sortable: true,
       sortValue: (r: ItemRecord) => r.openingStockFreshPcs ?? 0,
@@ -263,6 +265,7 @@ export default function ItemsPage() {
     {
       key: "mrp",
       header: "MRP",
+      className: "w-[7%]",
       align: "right" as const,
       sortable: true,
       sortValue: (r: ItemRecord) => r.mrp,
@@ -273,6 +276,7 @@ export default function ItemsPage() {
     {
       key: "netCostSelf",
       header: "Net Cost",
+      className: "w-[8%]",
       align: "right" as const,
       sortable: true,
       sortValue: (r: ItemRecord) => r.lastCostRate,
@@ -283,6 +287,7 @@ export default function ItemsPage() {
     {
       key: "margin",
       header: "Margin",
+      className: "w-[7%]",
       align: "center" as const,
       sortable: true,
       sortValue: (r: ItemRecord) => marginPercent(r),
@@ -299,6 +304,7 @@ export default function ItemsPage() {
     {
       key: "status",
       header: "Status",
+      className: "w-[6%]",
       align: "center" as const,
       render: (r: ItemRecord) => (
         <Toggle checked={r.isActive} onChange={() => toggleActive(r)} disabled={togglingIds.has(r._id)} />
@@ -307,6 +313,7 @@ export default function ItemsPage() {
     {
       key: "actions",
       header: "Actions",
+      className: "w-[6%]",
       accessor: (r: ItemRecord) => (
         <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
           {canAction("items", "edit") && <EditButton onClick={() => router.push(`/items/edit/${r._id}`)} />}

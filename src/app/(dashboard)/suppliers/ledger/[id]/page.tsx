@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, FileSpreadsheet, FileDown } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileDown, RotateCcw } from "lucide-react";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Table, Column } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { TallyStatement, TallyViewToggle, formatTallyDate } from "@/components/ui/TallyStatement";
 import { useCompany } from "@/context/CompanyContext";
 import { reportService } from "@/services/reportService";
@@ -60,17 +61,18 @@ export default function SupplierLedgerPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [viewMode, setViewMode] = useState<"tally" | "grid">("tally");
+  const [entryType, setEntryType] = useState("all");
 
   useEffect(() => {
     if (isContextLoading || !selectedCompanyId || !id) return;
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCompanyId, isContextLoading, id, dateFrom, dateTo]);
+  }, [selectedCompanyId, isContextLoading, id, dateFrom, dateTo, entryType]);
 
   async function load() {
     setIsLoading(true);
     try {
-      const res: any = await reportService.getSupplierLedger(id, selectedCompanyId, dateFrom, dateTo);
+      const res: any = await reportService.getSupplierLedger(id, selectedCompanyId, dateFrom, dateTo, entryType);
       setParty(res.party);
       setOpeningBalance(res.openingBalance || 0);
       setClosingBalance(res.closingBalance || 0);
@@ -267,16 +269,39 @@ export default function SupplierLedgerPage() {
         <div className="w-full sm:w-44">
           <DatePicker label="To" value={dateTo} onChange={setDateTo} placeholder="To" minDate={dateFrom || undefined} />
         </div>
+        <div className="w-full sm:w-44">
+          <Select
+            label="Entry Type"
+            searchable={false}
+            options={[
+              { value: "all", label: "All Entries" },
+              { value: "bills", label: "Bills / Debit Notes" },
+              { value: "pending", label: "Pending Bills Only" },
+              { value: "paid", label: "Completed / Paid Bills" },
+              { value: "credit", label: "Credit / Return Bills" },
+              { value: "payments", label: "Payments Made" },
+            ]}
+            value={entryType}
+            onChange={setEntryType}
+          />
+        </div>
         <Button
           variant="outline"
-          onClick={() => reportService.exportSupplierLedger(id, selectedCompanyId, dateFrom, dateTo)}
+          onClick={() => { setDateFrom(""); setDateTo(""); setEntryType("all"); }}
+          leftIcon={<RotateCcw size={14} />}
+        >
+          Clear Filters
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => reportService.exportSupplierLedger(id, selectedCompanyId, dateFrom, dateTo, "excel", entryType)}
           leftIcon={<FileSpreadsheet size={14} />}
         >
           Excel
         </Button>
         <Button
           variant="outline"
-          onClick={() => reportService.exportSupplierLedger(id, selectedCompanyId, dateFrom, dateTo, "pdf")}
+          onClick={() => reportService.exportSupplierLedger(id, selectedCompanyId, dateFrom, dateTo, "pdf", entryType)}
           leftIcon={<FileDown size={14} />}
         >
           PDF
