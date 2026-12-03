@@ -141,11 +141,11 @@ export default function PriceListReportPage() {
         </div>
       </div>
 
-      <div className="card p-4 flex flex-col lg:flex-row lg:items-end gap-4">
-        <div className="flex-1">
-          <SearchInput placeholder="Search product..." value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
-        </div>
-        <div className="w-full lg:w-44">
+      <div className="card p-4 space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(260px,1fr)_200px_180px] lg:items-end">
+          <div className="min-w-0">
+            <SearchInput placeholder="Search product..." value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
+          </div>
           <Select
             label="Supplier"
             placeholder="All Suppliers"
@@ -153,8 +153,6 @@ export default function PriceListReportPage() {
             value={supplierId}
             onChange={(v) => { setSupplierId(v); setPage(1); }}
           />
-        </div>
-        <div className="w-full lg:w-40">
           <Select
             label="Price Details"
             placeholder="All Types"
@@ -169,37 +167,58 @@ export default function PriceListReportPage() {
             onChange={(v) => { setPartyType(v); setPage(1); }}
           />
         </div>
-        <div className="w-full lg:flex-1 flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">
-          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
-            <input type="checkbox" checked={showRetailerMrpMargin} onChange={(e) => setShowRetailerMrpMargin(e.target.checked)} />
-            Retailer MRP Margin
-          </label>
-          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
-            <input type="checkbox" checked={showWholesalerMrpMargin} onChange={(e) => setShowWholesalerMrpMargin(e.target.checked)} />
-            Wholesaler MRP Margin
-          </label>
-          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
-            <input type="checkbox" checked={showDistributorMrpMargin} onChange={(e) => setShowDistributorMrpMargin(e.target.checked)} />
-            Distributor MRP Margin
-          </label>
+
+        <div className="flex flex-col gap-4 border-t border-line pt-4 xl:flex-row xl:items-center xl:justify-between">
+          <fieldset className="min-w-0 rounded-xl border border-line bg-surface-sunken px-3 pb-3 pt-1.5">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Optional MRP margin columns
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "Retailer MRP", checked: showRetailerMrpMargin, onChange: setShowRetailerMrpMargin },
+                { label: "Wholesaler MRP", checked: showWholesalerMrpMargin, onChange: setShowWholesalerMrpMargin },
+                { label: "Distributor MRP", checked: showDistributorMrpMargin, onChange: setShowDistributorMrpMargin },
+              ].map((option) => (
+                <label
+                  key={option.label}
+                  className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    option.checked
+                      ? "border-brand-300 bg-brand-50 text-brand-700"
+                      : "border-line bg-surface text-ink-muted hover:border-brand-200 hover:bg-brand-50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-brand-600"
+                    checked={option.checked}
+                    onChange={(event) => option.onChange(event.target.checked)}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center gap-2 xl:shrink-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setSupplierId("");
+                setPartyType("all");
+                setShowRetailerMrpMargin(false);
+                setShowWholesalerMrpMargin(false);
+                setShowDistributorMrpMargin(false);
+                setPage(1);
+              }}
+              leftIcon={<RotateCcw size={14} />}
+            >
+              Clear
+            </Button>
+            <Button variant="outline" onClick={() => reportService.exportReport("price-list", filters)} leftIcon={<FileSpreadsheet size={14} />}>Excel</Button>
+            <Button variant="outline" onClick={() => reportService.exportReport("price-list", filters, "pdf")} leftIcon={<FileText size={14} />}>PDF</Button>
+          </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setSearch("");
-            setSupplierId("");
-            setPartyType("all");
-            setShowRetailerMrpMargin(false);
-            setShowWholesalerMrpMargin(false);
-            setShowDistributorMrpMargin(false);
-            setPage(1);
-          }}
-          leftIcon={<RotateCcw size={14} />}
-        >
-          Clear
-        </Button>
-        <Button variant="outline" onClick={() => reportService.exportReport("price-list", filters)} leftIcon={<FileSpreadsheet size={14} />}>Excel</Button>
-        <Button variant="outline" onClick={() => reportService.exportReport("price-list", filters, "pdf")} leftIcon={<FileText size={14} />}>PDF</Button>
       </div>
 
       <div className="card">
