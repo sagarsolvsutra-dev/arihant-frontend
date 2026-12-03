@@ -128,7 +128,12 @@ export default function EditSchemePage() {
             </div>
           )}
           {loading ? (
-            <div className="p-8 text-center text-gray-500">Loading scheme data...</div>
+            <div className="p-6 animate-pulse space-y-4" aria-label="Loading scheme">
+              <div className="h-8 w-52 rounded bg-gray-200" />
+              <div className="h-12 w-full rounded bg-gray-100" />
+              <div className="h-12 w-full rounded bg-gray-100" />
+              <div className="h-12 w-2/3 rounded bg-gray-100" />
+            </div>
           ) : (
             <div className="flex flex-col w-full">
               <FieldRow label="Customer Name">

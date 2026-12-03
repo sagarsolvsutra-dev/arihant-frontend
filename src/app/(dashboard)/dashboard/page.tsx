@@ -113,7 +113,14 @@ export default function DashboardPage() {
   }, [user, dateFrom, dateTo]);
 
   if (!user) {
-    return <div className="p-6">Loading...</div>;
+    return (
+      <div className="space-y-4 p-6 animate-pulse" aria-label="Loading dashboard">
+        <div className="h-8 w-48 rounded bg-gray-200" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-28 rounded-xl bg-gray-100" />)}
+        </div>
+      </div>
+    );
   }
 
   const isSuperAdmin = user.role === "super_admin";

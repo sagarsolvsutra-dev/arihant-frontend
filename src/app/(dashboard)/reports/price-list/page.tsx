@@ -22,8 +22,10 @@ interface PriceRow {
   mrp: number;
   mrpActive: boolean;
   netCostSelfPerPiece: number;
+  retailerMarginCost: number;
   wholesalerMarginCost: number;
   distributorMarginCost: number;
+  retailerMarginMrp: number;
   wholesalerMarginMrp: number;
   distributorMarginMrp: number;
   retailerRate: number;
@@ -32,7 +34,7 @@ interface PriceRow {
 }
 
 function money(n: number) {
-  return `₹${(n || 0).toFixed(2)}`;
+  return `₹${(n || 0).toFixed(4)}`;
 }
 
 export default function PriceListReportPage() {
@@ -42,6 +44,10 @@ export default function PriceListReportPage() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [supplierId, setSupplierId] = useState("");
+  const [partyType, setPartyType] = useState("all");
+  const [showRetailerMrpMargin, setShowRetailerMrpMargin] = useState(false);
+  const [showWholesalerMrpMargin, setShowWholesalerMrpMargin] = useState(false);
+  const [showDistributorMrpMargin, setShowDistributorMrpMargin] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,7 +64,7 @@ export default function PriceListReportPage() {
     const timer = setTimeout(() => load(), 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCompanyId, isContextLoading, page, search, supplierId]);
+  }, [selectedCompanyId, isContextLoading, page, search, supplierId, partyType, showRetailerMrpMargin, showWholesalerMrpMargin, showDistributorMrpMargin]);
 
   async function load() {
     setIsLoading(true);
@@ -69,6 +75,10 @@ export default function PriceListReportPage() {
         limit: 20,
         search,
         supplierId,
+        partyType,
+        showRetailerMrpMargin,
+        showWholesalerMrpMargin,
+        showDistributorMrpMargin,
       });
       setRows(res.data || []);
       setTotalPages(res.pagination?.totalPages || 1);
@@ -80,7 +90,7 @@ export default function PriceListReportPage() {
     }
   }
 
-  const columns: Column<PriceRow>[] = [
+  const baseColumns: Column<PriceRow>[] = [
     { key: "itemName", header: "Product", primary: true, render: (r) => (
       <button className="text-left font-semibold text-blue-600 hover:underline" onClick={() => router.push(`/items/edit/${r.itemId}`)}>
         {r.itemName}
@@ -91,16 +101,33 @@ export default function PriceListReportPage() {
     { key: "supplier", header: "Supplier", render: (r) => r.supplierName || "-" },
     { key: "mrp", header: "MRP", render: (r) => money(r.mrp), className: "text-right font-semibold" },
     { key: "netCostSelfPerPiece", header: "Net Cost - Self (After GST, Per Piece)", render: (r) => money(r.netCostSelfPerPiece), className: "text-right font-semibold" },
-    { key: "wholesalerMarginCost", header: "Wholesale Margin Cost %", render: (r) => `${r.wholesalerMarginCost.toFixed(2)}%`, className: "text-right" },
-    { key: "distributorMarginCost", header: "Distributor Margin Cost %", render: (r) => `${r.distributorMarginCost.toFixed(2)}%`, className: "text-right" },
-    { key: "wholesalerMarginMrp", header: "Wholesale Margin MRP %", render: (r) => `${r.wholesalerMarginMrp.toFixed(2)}%`, className: "text-right" },
-    { key: "distributorMarginMrp", header: "Distributor Margin MRP %", render: (r) => `${r.distributorMarginMrp.toFixed(2)}%`, className: "text-right" },
-    { key: "retailerRate", header: "Retail Selling", render: (r) => money(r.retailerRate), className: "text-right" },
-    { key: "wholesalerRate", header: "Wholesale Selling", render: (r) => money(r.wholesalerRate), className: "text-right" },
-    { key: "distributorRate", header: "Distributor Selling", render: (r) => money(r.distributorRate), className: "text-right font-semibold" },
   ];
 
-  const filters = { companyId: selectedCompanyId, search, supplierId };
+  const partyColumns: Column<PriceRow>[] = [];
+  if (partyType === "all" || partyType === "retailer") {
+    partyColumns.push(
+      { key: "retailerMarginCost", header: "Retailer Margin Cost %", render: (r) => `${r.retailerMarginCost.toFixed(4)}%`, className: "text-right" },
+      ...(showRetailerMrpMargin ? [{ key: "retailerMarginMrp", header: "Retailer Margin MRP %", render: (r: PriceRow) => `${r.retailerMarginMrp.toFixed(4)}%`, className: "text-right" }] as Column<PriceRow>[] : []),
+      { key: "retailerRate", header: "Retail Selling", render: (r) => money(r.retailerRate), className: "text-right" },
+    );
+  }
+  if (partyType === "all" || partyType === "wholesaler") {
+    partyColumns.push(
+      { key: "wholesalerMarginCost", header: "Wholesale Margin Cost %", render: (r) => `${r.wholesalerMarginCost.toFixed(4)}%`, className: "text-right" },
+      ...(showWholesalerMrpMargin ? [{ key: "wholesalerMarginMrp", header: "Wholesale Margin MRP %", render: (r: PriceRow) => `${r.wholesalerMarginMrp.toFixed(4)}%`, className: "text-right" }] as Column<PriceRow>[] : []),
+      { key: "wholesalerRate", header: "Wholesale Selling", render: (r) => money(r.wholesalerRate), className: "text-right" },
+    );
+  }
+  if (partyType === "all" || partyType === "distributor") {
+    partyColumns.push(
+      { key: "distributorMarginCost", header: "Distributor Margin Cost %", render: (r) => `${r.distributorMarginCost.toFixed(4)}%`, className: "text-right" },
+      ...(showDistributorMrpMargin ? [{ key: "distributorMarginMrp", header: "Distributor Margin MRP %", render: (r: PriceRow) => `${r.distributorMarginMrp.toFixed(4)}%`, className: "text-right" }] as Column<PriceRow>[] : []),
+      { key: "distributorRate", header: "Distributor Selling", render: (r) => money(r.distributorRate), className: "text-right font-semibold" },
+    );
+  }
+  const columns = [...baseColumns, ...partyColumns];
+
+  const filters = { companyId: selectedCompanyId, search, supplierId, partyType, showRetailerMrpMargin, showWholesalerMrpMargin, showDistributorMrpMargin };
 
   return (
     <div className="space-y-6">
@@ -118,7 +145,7 @@ export default function PriceListReportPage() {
         <div className="flex-1">
           <SearchInput placeholder="Search product..." value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
         </div>
-        <div className="w-full lg:w-52">
+        <div className="w-full lg:w-44">
           <Select
             label="Supplier"
             placeholder="All Suppliers"
@@ -127,9 +154,46 @@ export default function PriceListReportPage() {
             onChange={(v) => { setSupplierId(v); setPage(1); }}
           />
         </div>
+        <div className="w-full lg:w-40">
+          <Select
+            label="Price Details"
+            placeholder="All Types"
+            searchable={false}
+            options={[
+              { value: "all", label: "All Types" },
+              { value: "retailer", label: "Retailer Only" },
+              { value: "wholesaler", label: "Wholesaler Only" },
+              { value: "distributor", label: "Distributor Only" },
+            ]}
+            value={partyType}
+            onChange={(v) => { setPartyType(v); setPage(1); }}
+          />
+        </div>
+        <div className="w-full lg:flex-1 flex flex-wrap items-center gap-x-4 gap-y-2 pb-1">
+          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
+            <input type="checkbox" checked={showRetailerMrpMargin} onChange={(e) => setShowRetailerMrpMargin(e.target.checked)} />
+            Retailer MRP Margin
+          </label>
+          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
+            <input type="checkbox" checked={showWholesalerMrpMargin} onChange={(e) => setShowWholesalerMrpMargin(e.target.checked)} />
+            Wholesaler MRP Margin
+          </label>
+          <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
+            <input type="checkbox" checked={showDistributorMrpMargin} onChange={(e) => setShowDistributorMrpMargin(e.target.checked)} />
+            Distributor MRP Margin
+          </label>
+        </div>
         <Button
           variant="outline"
-          onClick={() => { setSearch(""); setSupplierId(""); setPage(1); }}
+          onClick={() => {
+            setSearch("");
+            setSupplierId("");
+            setPartyType("all");
+            setShowRetailerMrpMargin(false);
+            setShowWholesalerMrpMargin(false);
+            setShowDistributorMrpMargin(false);
+            setPage(1);
+          }}
           leftIcon={<RotateCcw size={14} />}
         >
           Clear
@@ -143,6 +207,9 @@ export default function PriceListReportPage() {
           columns={columns}
           data={rows}
           isLoading={isLoading}
+          tableLayout="fixed"
+          wrapContent
+          comfortable
           emptyMessage="No price list entries found"
           pagination={{ currentPage: page, totalPages, onPageChange: setPage }}
         />

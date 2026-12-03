@@ -285,7 +285,11 @@ export default function EditSupplierPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-500 animate-pulse">Loading supplier details...</p>
+        <div className="space-y-4 p-6 animate-pulse" aria-label="Loading supplier">
+          <div className="h-8 w-48 rounded bg-gray-200" />
+          <div className="h-4 w-72 rounded bg-gray-200" />
+          <div className="h-64 rounded-xl bg-gray-100" />
+        </div>
       </div>
     );
   }

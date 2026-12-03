@@ -47,6 +47,10 @@ export interface ReportFilters {
   condition?: string;
   paymentStatus?: string;
   entryType?: string;
+  partyType?: string;
+  showRetailerMrpMargin?: boolean;
+  showWholesalerMrpMargin?: boolean;
+  showDistributorMrpMargin?: boolean;
 }
 
 export const reportService = {

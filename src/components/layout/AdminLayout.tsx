@@ -53,23 +53,23 @@ interface AdminLayoutProps {
 // Each master-data page is its own separately-grantable permission module
 // now (see lib/permissions.ts's history note) — every link here is gated on
 // its own moduleKey's "view" grant, not one shared "masters" flag.
-const MASTER_LINKS: { label: string; href: string; moduleKey: PermissionModule }[] = [
-  { label: "Suppliers", href: "/suppliers", moduleKey: "suppliers" },
-  { label: "Supplier Groups", href: "/supplier-groups", moduleKey: "supplierGroups" },
-  { label: "Godowns", href: "/godowns", moduleKey: "godowns" },
-  { label: "Godown Groups", href: "/godown-groups", moduleKey: "godownGroups" },
-  { label: "Items / M.R.Ps.", href: "/items", moduleKey: "items" },
-  { label: "HSN Codes", href: "/hsn", moduleKey: "hsn" },
-  { label: "Categories", href: "/item-names", moduleKey: "itemNames" },
-  { label: "Item Sub Groups", href: "/item-sub-groups", moduleKey: "itemSubGroups" },
-  { label: "Customers", href: "/customers", moduleKey: "customers" },
-  { label: "Customer Groups", href: "/customer-groups", moduleKey: "customerGroups" },
-  { label: "Salesmans", href: "/salesmen", moduleKey: "salesmen" },
-  { label: "Schemes", href: "/schemes", moduleKey: "schemes" },
-  { label: "Bank Accounts", href: "/bank-accounts", moduleKey: "bankAccounts" },
-  { label: "Accounts", href: "/accounts", moduleKey: "accounts" },
-  { label: "Account Groups", href: "/account-groups", moduleKey: "accountGroups" },
-  { label: "Narrations", href: "/narrations", moduleKey: "narrations" },
+const MASTER_LINKS: { label: string; href: string; moduleKey: PermissionModule; section: "Parties & Items" | "Inventory" | "Accounting" }[] = [
+  { label: "Suppliers", href: "/suppliers", moduleKey: "suppliers", section: "Parties & Items" },
+  { label: "Supplier Groups", href: "/supplier-groups", moduleKey: "supplierGroups", section: "Parties & Items" },
+  { label: "Customers", href: "/customers", moduleKey: "customers", section: "Parties & Items" },
+  { label: "Customer Groups", href: "/customer-groups", moduleKey: "customerGroups", section: "Parties & Items" },
+  { label: "Salesmans", href: "/salesmen", moduleKey: "salesmen", section: "Parties & Items" },
+  { label: "Items / M.R.Ps.", href: "/items", moduleKey: "items", section: "Parties & Items" },
+  { label: "Categories", href: "/item-names", moduleKey: "itemNames", section: "Parties & Items" },
+  { label: "Item Sub Groups", href: "/item-sub-groups", moduleKey: "itemSubGroups", section: "Parties & Items" },
+  { label: "Schemes", href: "/schemes", moduleKey: "schemes", section: "Parties & Items" },
+  { label: "Godowns", href: "/godowns", moduleKey: "godowns", section: "Inventory" },
+  { label: "Godown Groups", href: "/godown-groups", moduleKey: "godownGroups", section: "Inventory" },
+  { label: "HSN Codes", href: "/hsn", moduleKey: "hsn", section: "Inventory" },
+  { label: "Bank Accounts", href: "/bank-accounts", moduleKey: "bankAccounts", section: "Accounting" },
+  { label: "Accounts", href: "/accounts", moduleKey: "accounts", section: "Accounting" },
+  { label: "Account Groups", href: "/account-groups", moduleKey: "accountGroups", section: "Accounting" },
+  { label: "Narrations", href: "/narrations", moduleKey: "narrations", section: "Accounting" },
 ];
 
 // Presentation for the notification bell's groups. Severity comes from the
@@ -447,6 +447,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     return formatDate(new Date());
   };
 
+  const getMenuSection = (id: string) => {
+    if (id.startsWith("sa-") || id.endsWith("dashboard") || id.endsWith("subscription")) return "OVERVIEW";
+    if (["ca-purchase", "ca-sell", "ca-purchase-return", "ca-sale-return", "ca-stock-transfer"].includes(id)) return "TRANSACTIONS";
+    if (["ca-payments", "ca-bank-transfer", "ca-expenses"].includes(id)) return "FINANCE";
+    if (id === "ca-reports") return "INSIGHTS";
+    if (["ca-staff", "ca-settings"].includes(id)) return "ADMINISTRATION";
+    return "OVERVIEW";
+  };
+
   const renderMenuItem = (item: {
     id: string;
     label: string;
@@ -537,16 +546,32 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
               {/* Navigation Links */}
               <nav className="flex flex-col gap-2 px-3 overflow-y-auto max-h-[calc(100vh-180px)]">
-                {menuItems.map(renderMenuItem)}
+                {["OVERVIEW", "TRANSACTIONS", "FINANCE", "INSIGHTS", "ADMINISTRATION"].map((section) => {
+                  const sectionItems = menuItems.filter((item) => getMenuSection(item.id) === section);
+                  if (sectionItems.length === 0) return null;
+                  return (
+                    <div key={section} className="flex flex-col gap-1.5">
+                      <div className="px-3 pt-1 pb-1 text-[10px] font-bold tracking-[0.16em] text-ink-faint uppercase">
+                        {section}
+                      </div>
+                      {sectionItems.map(renderMenuItem)}
+                    </div>
+                  );
+                })}
 
                 {!isSuperAdmin && hasAnyMasterPermission && (
-                  <button
-                    type="button"
-                    onClick={() => setSidebarView("masters")}
-                    className="nav-item nav-item-idle w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-200 cursor-pointer"
-                  >
-                    Masters
-                  </button>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="px-3 pt-1 pb-1 text-[10px] font-bold tracking-[0.16em] text-ink-faint uppercase">
+                      MASTERS
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSidebarView("masters")}
+                      className="nav-item nav-item-idle w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-200 cursor-pointer"
+                    >
+                      Masters
+                    </button>
+                  </div>
                 )}
               </nav>
             </div>
@@ -584,19 +609,30 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
             {/* Masters Sub-menu list styled as screenshot */}
             <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2 bg-surface-sunken">
-              {MASTER_LINKS.filter((sub) => hasPermission(sub.moduleKey)).map((sub, idx) => {
-                const isSubActive = pathname === sub.href || pathname.startsWith(`${sub.href}/`);
+              {(["Parties & Items", "Inventory", "Accounting"] as const).map((section) => {
+                const visibleLinks = MASTER_LINKS.filter((sub) => sub.section === section && hasPermission(sub.moduleKey));
+                if (visibleLinks.length === 0) return null;
                 return (
-                  <Link
-                    key={idx}
-                    href={sub.href}
-                    className={`nav-item w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-150 ${isSubActive
-                      ? "nav-item-active"
-                      : "nav-item-idle"
-                      }`}
-                  >
-                    {sub.label}
-                  </Link>
+                  <div key={section} className="flex flex-col gap-1.5">
+                    <div className="px-1 pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] text-ink-faint uppercase">
+                      {section}
+                    </div>
+                    {visibleLinks.map((sub) => {
+                      const isSubActive = pathname === sub.href || pathname.startsWith(`${sub.href}/`);
+                      return (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          className={`nav-item w-full py-2 px-3 rounded-lg text-xs font-semibold text-center transition-all duration-150 ${isSubActive
+                            ? "nav-item-active"
+                            : "nav-item-idle"
+                            }`}
+                        >
+                          {sub.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </div>

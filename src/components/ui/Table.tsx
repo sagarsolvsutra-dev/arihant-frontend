@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { MoreVertical, Image as ImageIcon, ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 
 export interface Column<T> {
@@ -27,6 +27,10 @@ export interface TableProps<T> {
   data: T[];
   isLoading?: boolean;
   skeletonRowsCount?: number;
+  tableLayout?: "fixed" | "auto";
+  fitToWidth?: boolean;
+  wrapContent?: boolean;
+  comfortable?: boolean;
   onRowClick?: (row: T) => void;
   pagination?: {
     currentPage: number;
@@ -73,6 +77,10 @@ export function Table<T = any>({
   data,
   isLoading = false,
   skeletonRowsCount = 5,
+  tableLayout = "fixed",
+  fitToWidth = false,
+  wrapContent = false,
+  comfortable = false,
   onRowClick,
   pagination,
   emptyMessage = "No data available",
@@ -83,6 +91,40 @@ export function Table<T = any>({
   // need the ordering pushed down into every controller). On pages that
   // fetch everything in one response it sorts the whole set.
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const desktopTableRef = useRef<HTMLTableElement>(null);
+  const [fitSize, setFitSize] = useState({ scale: 1, height: 0 });
+
+  useEffect(() => {
+    if (!fitToWidth) return;
+
+    const updateScale = () => {
+      const containerWidth = tableContainerRef.current?.clientWidth ?? 0;
+      const tableWidth = desktopTableRef.current?.offsetWidth ?? 0;
+      if (containerWidth > 0 && tableWidth > 0) {
+        const nextSize = {
+          scale: Math.min(1, containerWidth / tableWidth),
+          height: desktopTableRef.current?.offsetHeight ?? 0,
+        };
+        setFitSize((current) =>
+          current.scale === nextSize.scale && current.height === nextSize.height
+            ? current
+            : nextSize
+        );
+      }
+    };
+
+    updateScale();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateScale);
+      return () => window.removeEventListener("resize", updateScale);
+    }
+
+    const observer = new ResizeObserver(updateScale);
+    if (tableContainerRef.current) observer.observe(tableContainerRef.current);
+    if (desktopTableRef.current) observer.observe(desktopTableRef.current);
+    return () => observer.disconnect();
+  }, [fitToWidth, columns, data, isLoading]);
 
   const toggleSort = (col: Column<T>) => {
     if (!col.sortable || !col.sortValue) return;
@@ -132,8 +174,21 @@ export function Table<T = any>({
   return (
     <div className="w-full">
       {/* Desktop / tablet: standard table */}
-      <div className="hidden md:block w-full overflow-x-auto rounded-lg border border-gray-200 shadow-sm bg-white">
-        <table className="w-full border-collapse table-fixed">
+      <div
+        ref={tableContainerRef}
+        className={`hidden md:block w-full ${fitToWidth || wrapContent ? "overflow-x-hidden" : "overflow-x-auto"} rounded-lg border border-gray-200 shadow-sm bg-white`}
+      >
+        <table
+          ref={desktopTableRef}
+          style={fitToWidth ? {
+            width: "max-content",
+            minWidth: "100%",
+            transform: `scale(${fitSize.scale})`,
+            transformOrigin: "left top",
+            marginBottom: fitSize.scale < 1 ? `${-fitSize.height * (1 - fitSize.scale)}px` : undefined,
+          } : undefined}
+          className={`${fitToWidth ? "w-max min-w-full" : "w-full"} border-collapse ${tableLayout === "auto" ? "table-auto" : "table-fixed"}`}
+        >
           {/* Table Header */}
           <thead>
             <tr className="table-head text-xs font-semibold uppercase tracking-wider h-11">
@@ -144,7 +199,7 @@ export function Table<T = any>({
                   <th
                     key={column.key || `col-${idx}-${column.header || ""}`}
                     aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : undefined}
-                    className={`px-4 py-3 border-r border-brand-100 last:border-r-0 text-${column.align || "left"} font-semibold ${column.className || ""}`}
+                    className={`${comfortable ? "px-4 py-4" : "px-4 py-3"} border-r border-brand-100 last:border-r-0 text-${column.align || "left"} font-semibold ${wrapContent || fitToWidth ? "whitespace-normal break-words" : tableLayout === "auto" ? "whitespace-nowrap" : ""} ${column.className || ""}`}
                   >
                     {canSort ? (
                       <button
@@ -184,7 +239,7 @@ export function Table<T = any>({
                   {columns.map((column, colIndex) => (
                     <td
                       key={`skeleton-cell-${colIndex}`}
-                      className="px-4 py-3 border-r border-gray-200 last:border-r-0"
+                      className={`${comfortable ? "px-4 py-4" : "px-4 py-3"} border-r border-gray-200 last:border-r-0`}
                     >
                       <div
                         className={`h-4 bg-gray-200 rounded-md w-3/4 mx-${
@@ -207,7 +262,7 @@ export function Table<T = any>({
                   {columns.map((column, colIndex) => (
                     <td
                       key={`${String(getRowKey(row, rowIndex))}-${column.key || colIndex}`}
-                      className={`px-4 py-3 border-r border-gray-200 last:border-r-0 align-middle text-${column.align || "left"} text-gray-800 ${
+                      className={`${comfortable ? "px-4 py-4" : "px-4 py-3"} border-r border-gray-200 last:border-r-0 align-middle text-${column.align || "left"} text-gray-800 ${wrapContent || fitToWidth ? "whitespace-normal break-words" : tableLayout === "auto" ? "whitespace-nowrap" : ""} ${
                         (column as any).className || ""
                       }`}
                     >

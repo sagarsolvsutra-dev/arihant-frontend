@@ -778,7 +778,7 @@ export default function AddItemPage() {
                       } ${entry.mrpActive === false ? "opacity-50" : ""}`}
                     >
                       <td className="border-r border-gray-300 py-1.5 text-[10px]">{idx === selectedEntryIndex ? "▶" : ""}</td>
-                      <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.mrp || 0).toFixed(2)}</td>
+                      <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.mrp || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostSelf || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostRetailer || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostWholesaler || 0).toFixed(4)}</td>

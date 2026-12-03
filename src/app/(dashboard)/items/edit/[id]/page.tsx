@@ -581,7 +581,11 @@ export default function EditItemPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-500">Loading item...</p>
+        <div className="space-y-4 p-6 animate-pulse" aria-label="Loading item">
+          <div className="h-8 w-48 rounded bg-gray-200" />
+          <div className="h-4 w-72 rounded bg-gray-200" />
+          <div className="h-64 rounded-xl bg-gray-100" />
+        </div>
       </div>
     );
   }
@@ -888,7 +892,7 @@ export default function EditItemPage() {
                       } ${entry.mrpActive === false ? "opacity-50" : ""}`}
                     >
                       <td className="border-r border-gray-300 py-1.5 text-[10px]">{idx === selectedEntryIndex ? "▶" : ""}</td>
-                      <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.mrp || 0).toFixed(2)}</td>
+                      <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.mrp || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostSelf || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostRetailer || 0).toFixed(4)}</td>
                       <td className="border-r border-gray-300 py-1.5 font-semibold">{(entry.netCostWholesaler || 0).toFixed(4)}</td>

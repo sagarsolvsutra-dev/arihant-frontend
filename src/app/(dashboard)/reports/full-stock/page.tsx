@@ -210,11 +210,13 @@ export default function FullStockReportPage() {
           </thead>
           <tbody>
             {isLoading && (
-              <tr>
-                <td colSpan={13} className="text-center py-10 text-gray-400">
-                  Loading...
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={`loading-${i}`} className="animate-pulse">
+                  {Array.from({ length: 13 }).map((__, j) => (
+                    <td key={j} className="px-3 py-4"><div className="h-4 rounded bg-gray-200" /></td>
+                  ))}
+                </tr>
+              ))
             )}
             {!isLoading && groups.length === 0 && (
               <tr>
